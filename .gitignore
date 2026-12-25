@@ -1,0 +1,16 @@
+# Dependencies / build output (for future production stack)
+node_modules/
+.next/
+dist/
+build/
+.vercel/
+
+# Environment & secrets — never commit real credentials
+.env
+.env.*
+!.env.example
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
