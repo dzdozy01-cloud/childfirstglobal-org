@@ -43,3 +43,12 @@ None are needed for the current static site. When payment/email/database integra
 - Routing is hash-based (`#/donate` etc.) in this demo build, so no rewrites are required. For production SEO, migrate to clean SSR/static paths (`/donate/`) — see README “Go-live checklist”.
 - Security headers (nosniff, frame options, referrer/permissions policy) are set in `vercel.json`.
 - Never share GitHub/Vercel passwords or tokens in chat — connect accounts through the providers' own login flows.
+
+## Status (25 Dec 2026)
+- Vercel project created via connector: `childfirstglobal-org` (prj_1g926TmHx91zFB6i8mgYrUwtPkVR)
+  in team `dzdozy01-cloud's projects` (team_kKX5beBXIuHqxEkJOtHebsZC), framework: none/static.
+- GitHub repository (to be created by owner): public repo named `childfirstglobal-org`, branch `main`,
+  files at repo root from `childfirst-global.zip`.
+- Next step: after the GitHub upload, deployment is triggered from the repo (git_source, ref `main`)
+  and verified READY before the production URL is announced. Connect the repo in
+  Vercel → Project Settings → Git if prompted to authorise the Vercel GitHub app.
