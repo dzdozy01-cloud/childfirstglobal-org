@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
   }
   let event;
   try {
-    const stripe = require('@stripe/stripe')(process.env.STRIPE_SECRET_KEY);
+    const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
     const raw = await readRawBody(req);
     const sig = req.headers['stripe-signature'];
     event = stripe.webhooks.constructEvent(raw, sig, process.env.STRIPE_WEBHOOK_SECRET);

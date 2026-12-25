@@ -71,4 +71,4 @@ Vercel → Project `childfirstglobal-org` → Settings → Environment Variables
 - `api/webhooks/stripe.js` — signature-verified Stripe events
 - `api/webhooks/crypto.js` — HMAC-verified NOWPayments IPN
 - `api/_lib.js` — validation, origin/ref helpers, `persistDonation` (wire your DB here)
-- `package.json` — `@stripe/stripe` dependency for the functions
+- `package.json` — `stripe` dependency for the functions

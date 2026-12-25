@@ -7,7 +7,7 @@
     "check": "node --check app.js && node --check api/_lib.js && node --check api/checkout.js && node --check api/crypto.js && node --check api/webhooks/stripe.js && node --check api/webhooks/crypto.js"
   },
   "dependencies": {
-    "@stripe/stripe": "^17.5.0"
+    "stripe": "^17.5.0"
   },
   "engines": {
     "node": ">=20"

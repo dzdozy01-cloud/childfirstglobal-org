@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
   catch (e) { return sendJson(res, e.status || 400, { error: 'invalid', message: e.message || 'Invalid request.' }); }
 
   try {
-    const stripe = require('@stripe/stripe')(process.env.STRIPE_SECRET_KEY);
+    const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
     const ref = makeRef();
     const isSubscription = d.freq !== 'Once';
     const recurring = d.freq === 'Monthly' ? { interval: 'month' }
