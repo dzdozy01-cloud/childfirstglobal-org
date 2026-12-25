@@ -72,3 +72,24 @@ Vercel → Project `childfirstglobal-org` → Settings → Environment Variables
 - `api/webhooks/crypto.js` — HMAC-verified NOWPayments IPN
 - `api/_lib.js` — validation, origin/ref helpers, `persistDonation` (wire your DB here)
 - `package.json` — `stripe` dependency for the functions
+
+## WalletConnect + manual wallet donations (added)
+Donate → Crypto now offers, in order:
+1. **Connect Wallet (WalletConnect)** — injected wallets (MetaMask etc.) work immediately;
+   phone/QR wallets via WalletConnect need a free Project ID from walletconnect.com
+   (set Vercel env `WALLET_CONNECT_PROJECT_ID` — public ID — or save one in
+   Admin → Crypto Wallets on your own device for preview). One-click send supports
+   native ETH on EVM networks and USDC/USDT on Ethereum + USDC on Base
+   (token contracts hard-coded from official deployments); other assets use manual send.
+2. **Manual send** — admin-configured charity address with copy button + QR code and a
+   live GBP→crypto estimate (CoinGecko, best-effort). Donor submits tx hash optionally;
+   recorded as **pending verification** — staff must confirm on a block explorer.
+3. **NOWPayments hosted checkout** (existing flow) remains as an alternative.
+
+**Admin → Crypto Wallets** adds/edits/enables addresses per asset+network with format
+validation. Addresses are shown to donors only when enabled. Preview storage is the
+admin browser's localStorage; to publish to all visitors, export the JSON from the admin
+page, replace `config/crypto-wallets.json` in the repo, commit and deploy (versioned,
+auditable — good for rarely-changing charity addresses). Production upgrade path:
+persist the same JSON shape in a database/KV behind a new `GET /api/wallets` endpoint
+and have the donate page read it first.

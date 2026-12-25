@@ -82,3 +82,4 @@ input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid #cbd8e3;bo
 @media(max-width:768px){.g2,.g3,.split{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.hero-in{padding:56px 24px}.hero-card{flex-direction:column}.hero-card div+div{border-left:0;border-top:1px solid rgba(255,255,255,.2)}.f2{grid-template-columns:1fr}.amt-grid{grid-template-columns:repeat(2,1fr)}.subnav{display:none}section{padding:48px 0}.cta-band{padding:32px 22px}.header-acts .btn-donate{padding:10px 16px}}
 @media(max-width:480px){.g4,.steps{grid-template-columns:1fr}.brand strong{font-size:1.05rem}.brand-mark{width:42px;height:42px}.foot-grid{grid-template-columns:1fr}.newsletter{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+.wallet-addr{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;font-size:.86rem}

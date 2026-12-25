@@ -198,14 +198,30 @@ function CampaignDetail(id){const c=allCampaigns().find(x=>x.id===id)||allCampai
 <h2 style="margin-top:40px">Campaign updates</h2><p class="muted">Updates will be published here as the campaign opens and delivery proceeds — with verified totals and partner reports.</p>
 <h3 style="margin-top:26px">Frequently asked questions</h3>${FAQS.slice(3,7).map(faqItem).join("")}</div></section>${ctaBand()}`}
 
-let DON={amt:50,freq:"Monthly",cur:"GBP",fund:"Where most needed",method:"card",coin:"usdcerc20"};
+let DON={amt:50,freq:"Monthly",cur:"GBP",fund:"Where most needed",method:"card",coin:"usdcerc20",wcProvider:null,wcAddress:"",wallets:[],prices:{},wcProjectId:"",liveCard:false,liveCrypto:false};
 const RATES={GBP:1,USD:1.27,EUR:1.17,CAD:1.74};
 function DonatePage(q={}){DON.fund=q.fund||"Where most needed";if(q.campaign)DON.fund=q.campaign;
 return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for considering support. This page shows the full donation experience in test mode — live payments activate after registration and provider approval.")}
 <section><div class="wrap"><div class="grid" style="grid-template-columns:1.15fr .85fr;gap:36px" id="donateGrid">
 <div class="form-card"><div class="banner" id="payBanner" style="margin-bottom:20px"><strong>Test mode — no real payment will be taken.</strong><br>Live checkout uses Stripe for cards (including monthly giving) and NOWPayments for crypto. You are only redirected to a provider when those accounts are connected and their keys are set in Vercel — until then this form records a clearly labelled test submission and takes no payment. Card and crypto details are never entered or stored on this website. Try the complete flow below to see exactly how giving will work.</div>
 <form id="donateForm">
-<label class="f">Payment method</label><div class="seg" id="paySeg" role="radiogroup" aria-label="Payment method"><button type="button" data-pay="card" class="sel">💳 Card</button><button type="button" data-pay="crypto">₿ Crypto</button></div><p class="hint" style="margin-top:6px">Card via Stripe · Crypto via NOWPayments (one-time only)</p><div class="field" id="cryptoWrap" style="display:none;margin-top:12px"><label class="f" for="dCoin">Cryptocurrency</label><select id="dCoin"><option value="usdcerc20">USDC (Ethereum) — stablecoin</option><option value="usdttrc20">USDT (Tron) — stablecoin</option><option value="btc">Bitcoin (BTC)</option><option value="eth">Ethereum (ETH)</option><option value="ltc">Litecoin (LTC)</option><option value="sol">Solana (SOL)</option></select><p class="hint">One-time only, via NOWPayments secure checkout. Crypto payments are irreversible — please double-check the amount before paying.</p></div>
+<label class="f">Payment method</label><div class="seg" id="paySeg" role="radiogroup" aria-label="Payment method"><button type="button" data-pay="card" class="sel">💳 Card</button><button type="button" data-pay="crypto">₿ Crypto</button></div><p class="hint" style="margin-top:6px">Card via Stripe · Crypto via NOWPayments (one-time only)</p><div id="cryptoWrap" style="display:none;margin-top:14px">
+<div class="banner teal" style="padding:16px"><strong>Charity crypto wallets</strong><div id="walletList"><p class="hint" style="margin:6px 0 0">Loading wallet addresses…</p></div></div>
+<button type="button" class="btn btn-outline btn-block" id="wcConnectBtn" style="margin-top:12px">Connect Wallet — WalletConnect</button>
+<p class="hint" id="wcStatus">Connect MetaMask or any WalletConnect wallet to send directly from your wallet to the charity wallet.</p>
+<div id="wcSendBox" style="display:none;margin-top:10px"><label class="f">Send to (admin-configured wallet)</label><select id="wcWalletSel"></select><p class="hint" id="wcEstimate"></p><button type="button" class="btn btn-teal btn-block" id="wcSendBtn">Send with connected wallet</button><p class="hint" id="wcTx"></p></div>
+<details style="margin-top:12px"><summary style="font-weight:800;color:var(--navy);cursor:pointer">No WalletConnect? Send manually to the wallet address</summary>
+<div class="field" style="margin-top:10px"><label class="f">Wallet</label><select id="manualWalletSel"></select></div>
+<label class="f">Charity wallet address — check the network matches!</label>
+<div style="display:flex;gap:8px"><input id="manualAddr" readonly><button type="button" class="btn btn-outline btn-sm" id="copyAddrBtn">Copy</button></div>
+<img id="manualQr" alt="QR code for the charity wallet address" style="width:170px;height:170px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#fff">
+<p class="hint" id="manualEstimate"></p>
+<div class="field"><label class="f" for="txHash">Transaction hash after sending (optional)</label><input id="txHash" placeholder="0x…"></div>
+<button type="button" class="btn btn-outline btn-block" id="manualSentBtn">I have sent this payment</button>
+<p class="hint">Manual wallet payments are recorded as pending until the charity verifies the transaction on-chain. Crypto payments are irreversible.</p></details>
+<details style="margin-top:12px"><summary style="font-weight:800;color:var(--navy);cursor:pointer">Or use NOWPayments hosted checkout</summary>
+<div class="field" style="margin-top:10px"><label class="f" for="dCoin">Cryptocurrency</label><select id="dCoin"><option value="usdcerc20">USDC (Ethereum) — stablecoin</option><option value="usdttrc20">USDT (Tron) — stablecoin</option><option value="btc">Bitcoin (BTC)</option><option value="eth">Ethereum (ETH)</option><option value="ltc">Litecoin (LTC)</option><option value="sol">Solana (SOL)</option></select><p class="hint">One-time only via NOWPayments when provider keys are configured — use the main Donate button below.</p></div></details>
+</div>
 <label class="f" style="margin-top:16px">I would like to give</label><div class="seg" id="freqSeg" role="radiogroup" aria-label="Donation frequency">${["Once","Monthly","Quarterly","Annual"].map(f=>`<button type="button" data-freq="${f}" class="${f===DON.freq?"sel":""}">${f==="Once"?"One-time":f}</button>`).join("")}</div>
 <label class="f" style="margin-top:20px">Choose an amount (<span id="curSym">£</span>)</label>
 <div class="amt-grid" id="amtGrid">${[10,25,50,100,250].map(a=>`<button type="button" class="amt ${a===DON.amt?"sel":""}" data-amt="${a}">${money(a)}</button>`).join("")}<button type="button" class="amt" data-amt="custom" id="amtCustom">Custom</button></div>
@@ -364,7 +380,7 @@ return `<section style="padding:70px 0"><div class="wrap" style="max-width:480px
 <button class="btn btn-teal btn-block" type="submit">Sign in securely</button></form>
 <div class="banner" style="margin-top:20px"><strong>Demo credentials (change immediately in production):</strong><br>Email: admin@childfirstglobal.org<br>Password: ChildFirst2026!<br><span class="small">Production must use hashed passwords, MFA, HTTPS, rate-limiting and audit logs — see README security checklist.</span></div>
 <p class="hint" style="margin-top:14px">Roles available in production design: Super Administrator · Administrator · Content Editor · Fundraising Manager · Finance Manager — with financial/donor data restricted by role.</p></div></div></section>`}
-function adminShell(section,inner){const links=[["dashboard","Overview"],["donations","Donations"],["campaigns","Campaigns"],["projects","Projects"],["volunteers","Volunteers"],["partners","Partnerships"],["messages","Messages"],["create","Create Content"],["settings","Settings & Roles"]];
+function adminShell(section,inner){const links=[["dashboard","Overview"],["donations","Donations"],["wallets","Crypto Wallets"],["campaigns","Campaigns"],["projects","Projects"],["volunteers","Volunteers"],["partners","Partnerships"],["messages","Messages"],["create","Create Content"],["settings","Settings & Roles"]];
 return `<div class="admin-layout"><aside class="admin-side"><div style="padding:4px 14px 14px"><strong style="color:#fff;font-size:1.1rem">ChildFirst Admin</strong><div style="font-size:.78rem">admin@childfirstglobal.org · Super Admin (demo)</div></div>
 ${links.map(l=>`<a href="#/admin/${l[0]}" class="${section===l[0]?"sel":""}">${l[1]}</a>`).join("")}
 <a href="#/" >← View website</a><a href="#" id="adminLogout">Sign out</a></aside><div class="admin-main">${inner}</div></div>`}
@@ -395,6 +411,23 @@ else if(section==="create"){inner=`<h2>Create content</h2><p class="muted">New c
 <div class="f2"><div class="field"><label class="f">Country / community *</label><input id="cpCountry" required></div><div class="field"><label class="f">Target (£) *</label><input id="cpTarget" type="number" min="1" required></div></div>
 <div class="field"><label class="f">Description *</label><textarea id="cpDesc" rows="3" required></textarea></div>
 <button class="btn btn-teal btn-block" type="submit">Publish project</button></form></div></div>`}
+else if(section==="wallets"){const W=store.get("cf_wallets");inner=`<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center"><h2 style="margin:0">Crypto Wallets</h2><button class="btn btn-teal btn-sm" id="exportWallets">Export config JSON</button></div>
+<p class="muted">Addresses donors see on Donate → Crypto (Connect Wallet / manual send). Nothing is shown to donors until you add and enable a real address here.</p>
+<div class="banner teal" style="margin-bottom:20px"><strong>How publishing works:</strong> wallets saved here preview instantly on this device/browser. For all visitors, export the JSON above, replace <code>config/crypto-wallets.json</code> in the repo with it, commit &amp; deploy. (Production upgrade path: a database/KV store behind <code>/api/wallets</code> — see PAYMENTS.md.)</div>
+<div class="table-wrap"><table><thead><tr><th>Label</th><th>Asset · Network</th><th>Address</th><th>Status</th><th>Actions</th></tr></thead><tbody>${W.length?W.map((w,i)=>`<tr><td>${w.label||"Charity wallet"}</td><td>${w.asset} · ${w.network}${w.chainId?" (chain "+w.chainId+")":""}</td><td class="wallet-addr" title="${w.address}">${w.address}</td><td>${w.enabled===false?'<span class="tag coral">Disabled</span>':'<span class="tag">Enabled</span>'}</td><td><button class="btn btn-outline btn-sm" data-wallet-toggle="${i}">${w.enabled===false?"Enable":"Disable"}</button> <button class="btn btn-outline btn-sm" data-del="cf_wallets:${i}">Delete</button></td></tr>`).join(""):'<tr><td colspan="5">No wallet addresses yet — wallet donations are safely disabled for donors.</td></tr>'}</tbody></table></div>
+<div class="grid g2" style="margin-top:24px">
+<div class="form-card"><h3>Add wallet address</h3><form id="walletForm">
+<div class="field"><label class="f">Label</label><input id="wLabel" placeholder="e.g. Charity main wallet"></div>
+<div class="f2"><div class="field"><label class="f">Network</label><select id="wNetwork"><option value="1">Ethereum (ETH / ERC-20)</option><option value="137">Polygon</option><option value="8453">Base</option><option value="42161">Arbitrum</option><option value="btc">Bitcoin</option><option value="sol">Solana</option><option value="tron">Tron (USDT TRC-20)</option></select></div>
+<div class="field"><label class="f">Asset</label><select id="wAsset"><option>ETH</option><option>USDC</option><option>USDT</option><option>BTC</option><option>SOL</option><option>LTC</option></select></div></div>
+<div class="field"><label class="f">Wallet address *</label><input id="wAddress" required placeholder="0x… (EVM) / bc1… (Bitcoin) / Solana or Tron address"><p class="hint">Double-check network + address. Crypto sent to a wrong address/network cannot be recovered.</p></div>
+<label style="display:flex;gap:10px"><input type="checkbox" id="wEnabled" checked style="width:auto;margin-top:4px"><span class="small">Enabled for donors</span></label>
+<button class="btn btn-teal btn-block" style="margin-top:14px" type="submit">Add wallet address</button></form></div>
+<div class="form-card"><h3>WalletConnect</h3><p class="muted">Donors can connect MetaMask/injected wallets without any setup. Phone/QR wallets need a free Project ID from <strong>walletconnect.com</strong>.</p>
+<div class="field"><label class="f">WalletConnect Project ID (this device preview)</label><input id="wcPidInput" value="${localStorage.getItem("cf_wc_project_id")||""}" placeholder="Sign up at walletconnect.com → New Project"></div>
+<button class="btn btn-outline btn-block" id="saveWcPid" type="button">Save Project ID</button>
+<p class="hint" style="margin-top:10px">For all visitors, set it instead as Vercel env var <code>WALLET_CONNECT_PROJECT_ID</code> (Project IDs are public identifiers, safe to expose). One-click sending supports ETH on EVM networks + USDC/USDT on Ethereum &amp; USDC on Base; other assets use manual send.</p></div>
+</div>`}
 else if(section==="settings"){inner=`<h2>Settings, roles &amp; security</h2><div class="grid g2"><div class="card"><div class="card-body"><h3>Roles designed</h3><ul class="check"><li>Super Administrator — full access incl. settings</li><li>Administrator — content, campaigns, projects</li><li>Content Editor — pages, stories, FAQs, SEO</li><li>Fundraising Manager — campaigns &amp; enquiries</li><li>Finance Manager — donations, exports, refunds*</li></ul><p class="hint">* Refunds executed only through the payment provider. Financial/donor exports restricted to Finance roles in production.</p></div></div>
 <div class="card"><div class="card-body"><h3>Production security checklist</h3><ul class="check"><li>Hashed passwords (Argon2/bcrypt) + MFA</li><li>HTTPS everywhere, secure cookies, CSRF tokens</li><li>Rate-limited login, lockout &amp; audit logs</li><li>Secrets in environment variables only</li><li>Daily encrypted backups with tested restore</li><li>Role checks enforced server-side</li></ul><button class="btn btn-outline btn-sm" onclick="sessionStorage.removeItem('cf_admin');location.hash='#/admin';location.reload()">Sign out</button></div></div></div>`}
 else inner=`<h2>Overview</h2>`;
@@ -452,7 +485,7 @@ $("#exportVol")?.addEventListener("click",()=>exportCSV(store.get("cf_volunteers
 }
 function exportCSV(rows,name){if(!rows.length)return toast("Nothing to export yet.");const keys=Object.keys(rows[0]);const csv=[keys.join(","),...rows.map(r=>keys.map(k=>`"${String(r[k]??"").replace(/"/g,'""')}"`).join(","))].join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;a.click();toast("Exported "+name)}
 function initDonate(){const upd=()=>{const sym={GBP:"£",USD:"$",EUR:"€",CAD:"$"}[DON.cur];$("#curSym").textContent=sym;const b=$("#donateBtn");if(b)b.innerHTML=DON.method==="crypto"?`Continue to crypto checkout · ${money(DON.amt,DON.cur)} ♥ ${DON.liveCrypto?"":'<span style="font-size:.8rem;font-weight:600">(test mode)</span>'}`:`Give ${money(DON.amt,DON.cur)} ${DON.freq==="Once"?"once":"· "+DON.freq} by card ♥ ${DON.liveCard?"":'<span style="font-size:.8rem;font-weight:600">(test mode)</span>'}`;
-const hint=$("#amtHint");if(hint&&DON.method==="crypto")hint.textContent="Crypto is one-time only and goes to NOWPayments secure checkout. Your amount converts at the live provider rate — USDC/USDT keep the value predictable.";else if(hint&&DON.cur!=="GBP")hint.textContent=`≈ ${money(DON.amt*1)} GBP at indicative rate 1 GBP = ${RATES[DON.cur]} ${DON.cur} (provider converts at checkout).`;else if(hint)hint.textContent=DON.freq==="Once"?"One-time gift. You can make it regular anytime from the provider portal.":"Regular gift — cancel anytime via the provider portal. Thank you for steady support."};
+try{updateEstimates()}catch(e){}const hint=$("#amtHint");if(hint&&DON.method==="crypto")hint.textContent="Crypto is one-time only and goes to NOWPayments secure checkout. Your amount converts at the live provider rate — USDC/USDT keep the value predictable.";else if(hint&&DON.cur!=="GBP")hint.textContent=`≈ ${money(DON.amt*1)} GBP at indicative rate 1 GBP = ${RATES[DON.cur]} ${DON.cur} (provider converts at checkout).`;else if(hint)hint.textContent=DON.freq==="Once"?"One-time gift. You can make it regular anytime from the provider portal.":"Regular gift — cancel anytime via the provider portal. Thank you for steady support."};
 $("#freqSeg")?.addEventListener("click",e=>{const btn=e.target.closest("[data-freq]");if(!btn)return;if(DON.method==="crypto"&&btn.dataset.freq!=="Once"){toast("Crypto donations are one-time — choose Card for regular giving.");return}DON.freq=btn.dataset.freq;$$("#freqSeg button").forEach(b=>b.classList.toggle("sel",b===btn));upd()});
 $("#amtGrid")?.addEventListener("click",e=>{const btn=e.target.closest(".amt");if(!btn)return;$$("#amtGrid .amt").forEach(b=>b.classList.remove("sel"));btn.classList.add("sel");if(btn.dataset.amt==="custom"){$("#customWrap").style.display="block";$("#customAmt").focus()}else{$("#customWrap").style.display="none";DON.amt=+btn.dataset.amt}upd()});
 $("#customAmt")?.addEventListener("input",e=>{DON.amt=Math.max(0,+e.target.value||0);upd()});
@@ -460,7 +493,79 @@ $("#dCur")?.addEventListener("change",e=>{DON.cur=e.target.value;upd()});
 $("#dFund")?.addEventListener("change",e=>{DON.fund=e.target.value});
 $("#paySeg")?.addEventListener("click",e=>{const btn=e.target.closest("[data-pay]");if(!btn)return;DON.method=btn.dataset.pay;$$("#paySeg button").forEach(b=>b.classList.toggle("sel",b===btn));const cw=$("#cryptoWrap");if(cw)cw.style.display=DON.method==="crypto"?"block":"none";if(DON.method==="crypto"&&DON.freq!=="Once"){DON.freq="Once";$$("#freqSeg button").forEach(b=>b.classList.toggle("sel",b.dataset.freq==="Once"))}upd()});
 $("#dCoin")?.addEventListener("change",e=>{DON.coin=e.target.value});
-if(typeof fetch==="function"){fetch("/api/status").then(r=>r.ok?r.json():null).then(d=>{if(!d)return;DON.liveCard=!!d.card;DON.liveCrypto=!!d.crypto;const bn=$("#payBanner");if(bn&&(d.card||d.crypto)){bn.innerHTML="<strong>Secure live payments are on.</strong><br>"+(d.card?"Card payments go to Stripe secure hosted checkout (including monthly giving). ":"")+(d.crypto?"Crypto payments go to NOWPayments secure hosted checkout (one-time).":"")+"Card and crypto details are never entered or stored on this website."}const cn=$("#consentNote");if(cn&&(d.card||d.crypto))cn.innerHTML="I will be redirected to the secure payment provider to complete this payment. A receipt will be emailed to me.";upd()}).catch(()=>{})}
+
+const fmtAddr=a=>a&&a.length>14?a.slice(0,6)+"…"+a.slice(-4):(a||"");
+const ASSET_ID={ETH:"ethereum",BTC:"bitcoin",SOL:"solana",USDC:"usd-coin",USDT:"tether"};
+const assetId=a=>ASSET_ID[String(a||"").toUpperCase()]||"";
+const estFmt=(asset,n)=>{const dec=["USDC","USDT"].includes(asset)?2:asset==="BTC"?8:asset==="ETH"?6:4;return n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:dec})};
+const estimateFor=w=>{const id=assetId(w.asset);const price=id&&DON.prices&&DON.prices[id]&&DON.prices[id].gbp;if(!price)return null;return DON.amt/price};
+const walletUri=w=>{const a=(w.asset||"").toUpperCase();if(a==="BTC")return "bitcoin:"+w.address;if(a==="SOL")return "solana:"+w.address;if(w.chainId)return "ethereum:"+w.address+"@"+w.chainId;return w.address};
+function renderWallets(){const list=$("#walletList");if(!list)return;const ws=DON.wallets||[];
+ if(!ws.length){list.innerHTML='<p class="hint" style="margin:6px 0 0">Crypto wallet donations open once the charity adds wallet addresses in Admin → Crypto Wallets. You can still connect a wallet or use NOWPayments checkout below.</p>';}
+ else{list.innerHTML=ws.map(w=>`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${w.asset} · ${w.network}</strong> <span class="wallet-addr" title="${w.address}">${fmtAddr(w.address)}</span></span><span class="tag">${w.label||"Charity wallet"}</span></div>`).join("")}
+ const opts=ws.map((w,i)=>`<option value="${i}">${w.asset} · ${w.network} · ${fmtAddr(w.address)}</option>`).join("");
+ const wsel=$("#wcWalletSel"),msel=$("#manualWalletSel");if(wsel)wsel.innerHTML=opts||'<option value="">No wallets configured</option>';if(msel)msel.innerHTML=opts||'<option value="">No wallets configured</option>';
+ updateManual();updateEstimates();}
+function updateEstimates(){const ws=DON.wallets||[];const we=$("#wcEstimate"),me=$("#manualEstimate");const getW=sel=>{const el=$(sel);return el&&ws[+el.value]};const txt=w=>{if(!w)return"Add a wallet address in Admin → Crypto Wallets first.";const n=estimateFor(w);return n?`Estimated: send ≈ ${estFmt(w.asset,n)} ${w.asset} on ${w.network} for your ${money(DON.amt,DON.cur)} donation (live rate; your wallet conversion may differ).`:`Send ${w.asset} on ${w.network} to the address shown. Live GBP rate unavailable right now — your wallet will show the conversion.`};if(we)we.textContent=txt(getW("#wcWalletSel"));if(me)me.textContent=txt(getW("#manualWalletSel"));}
+function updateManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel");const w=ws[sel?+sel.value:0];const addr=$("#manualAddr"),qr=$("#manualQr");if(addr)addr.value=w?w.address:"";if(qr){if(w){qr.style.display="block";qr.src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data="+encodeURIComponent(walletUri(w))}else qr.style.display="none"}updateEstimates();}
+async function loadWallets(){try{const local=(store.get("cf_wallets")||[]).filter(w=>w.enabled!==false);if(local.length){DON.wallets=local;renderWallets();return}}catch(e){}
+ if(typeof fetch!=="function"){renderWallets();return}
+ try{const r=await fetch("config/crypto-wallets.json");if(r.ok){const d=await r.json();DON.wallets=(d.wallets||[]).filter(w=>w.enabled!==false)}}catch(e){}
+ renderWallets();
+ try{const ids=[...new Set((DON.wallets||[]).map(w=>assetId(w.asset)).filter(Boolean))];if(ids.length){const pr=await fetch("https://api.coingecko.com/api/v3/simple/price?ids="+encodeURIComponent(ids.join(","))+"&vs_currencies=gbp");if(pr.ok){DON.prices=await pr.json();updateEstimates()}}}catch(e){}}
+const wcStatus=t=>{const el=$("#wcStatus");if(el)el.textContent=t};
+async function wcConnect(){wcStatus("Connecting wallet…");
+ try{
+  let provider=null;
+  if(window.ethereum){provider=window.ethereum;const acc=await provider.request({method:"eth_requestAccounts"});DON.wcProvider=provider;DON.wcAddress=acc&&acc[0];}
+  else{
+   const pid=(localStorage.getItem("cf_wc_project_id")||DON.wcProjectId||"").trim();
+   if(!pid){wcStatus("WalletConnect needs a free Project ID (walletconnect.com). Owner: add WALLET_CONNECT_PROJECT_ID in Vercel, or save one in Admin → Crypto Wallets on this device. MetaMask/injected wallets and manual QR/address sending work without it.");return}
+   const mod=await import("https://esm.sh/@walletconnect/ethereum-provider@2.17.0?bundle-deps");
+   provider=await mod.EthereumProvider.init({projectId:pid,chains:[1,137,8453,42161],showQrModal:true,methods:["eth_sendTransaction","personal_sign"],events:["accountsChanged","chainChanged"]});
+   const acc=await provider.request({method:"eth_requestAccounts"});DON.wcProvider=provider;DON.wcAddress=acc&&acc[0];
+  }
+  if(!DON.wcAddress)throw new Error("No wallet account returned.");
+  const chain=await DON.wcProvider.request({method:"eth_chainId"}).catch(()=>" ?");
+  wcStatus("Connected: "+fmtAddr(DON.wcAddress)+" (chain "+chain+")");
+  const sb=$("#wcSendBox");if(sb)sb.style.display="block";updateEstimates();
+ }catch(e){wcStatus("Wallet connection failed or was cancelled: "+(e&&e.message?e.message:e)+". You can still send manually below.");}}
+const CHAIN_META={1:{name:"Ethereum",symbol:"ETH",rpc:"https://cloudflare-eth.com",explorer:"https://etherscan.io"},137:{name:"Polygon",symbol:"POL",rpc:"https://polygon-rpc.com",explorer:"https://polygonscan.com"},8453:{name:"Base",symbol:"ETH",rpc:"https://mainnet.base.org",explorer:"https://basescan.org"},42161:{name:"Arbitrum",symbol:"ETH",rpc:"https://arb1.arbitrum.io/rpc",explorer:"https://arbiscan.io"}};
+const TOKEN_CONTRACTS={"1:USDC":"0xA0b86991c6218b36c1d19D1e9e9Eb0CE1c9e0a0C","1:USDT":"0xdAC17F958D2ee523a2206206994597C13D831ec7","8453:USDC":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"};
+function toUnits(amount,decimals){const s=Number(amount).toFixed(decimals+2);const neg=s.startsWith("-");const clean=neg?s.slice(1):s;const parts=clean.split(".");const intp=parts[0]||"0";const frac=((parts[1]||"")+"0".repeat(decimals)).slice(0,decimals);const v=BigInt(intp+frac||"0");return neg?-v:v}
+async function wcSend(){const ws=DON.wallets||[];const sel=$("#wcWalletSel");const w=ws[sel?+sel.value:0];const txEl=$("#wcTx");
+ if(!w)return toast("Add a charity wallet address in Admin → Crypto Wallets first.");
+ if(!w.chainId)return toast("This wallet is manual-send only ("+w.asset+" · "+w.network+"). Use the manual section below.");
+ if(!DON.wcProvider){await wcConnect();if(!DON.wcProvider)return}
+ const amt=estimateFor(w);if(!amt)return toast("Could not get a live GBP rate for "+w.asset+" — please send manually below.");
+ const asset=(w.asset||"").toUpperCase();const isNative=asset==="ETH";const contract=TOKEN_CONTRACTS[w.chainId+":"+asset];
+ if(!isNative&&!contract)return toast("One-click sending supports ETH, plus USDC/USDT on Ethereum and USDC on Base. For this wallet please use manual sending below.");
+ try{
+  const hexChain="0x"+Number(w.chainId).toString(16);
+  try{await DON.wcProvider.request({method:"wallet_switchEthereumChain",params:[{chainId:hexChain}]})}catch(sw){if(sw&&sw.code===4902){const m=CHAIN_META[w.chainId];await DON.wcProvider.request({method:"wallet_addEthereumChain",params:[{chainId:hexChain,chainName:m.name,rpcUrls:[m.rpc],nativeCurrency:{name:m.name,symbol:m.symbol,decimals:18},blockExplorerUrls:[m.explorer]}]});await DON.wcProvider.request({method:"wallet_switchEthereumChain",params:[{chainId:hexChain}]})}else if(sw&&sw.code===4001)throw sw}
+  let tx;
+  if(isNative){tx={from:DON.wcAddress,to:w.address,value:"0x"+toUnits(amt,18).toString(16)}}
+  else{const units=toUnits(amt,6);const data="0xa9059cbb"+w.address.slice(2).toLowerCase().padStart(64,"0")+units.toString(16).padStart(64,"0");tx={from:DON.wcAddress,to:contract,value:"0x0",data}}
+  if(txEl)txEl.textContent="Confirm the transaction in your wallet…";
+  const hash=await DON.wcProvider.request({method:"eth_sendTransaction",params:[tx]});
+  const ref="CF-CRYPTO-"+Math.random().toString(36).slice(2,8).toUpperCase();
+  store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:(document.querySelector("#dFirst")||{}).value||"",last:"",email:(document.querySelector("#dEmail")||{}).value||"",country:"",message:"WalletConnect "+asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_walletconnect",coin:asset,txHash:hash,fund:(document.querySelector("#dFund")||{}).value||DON.fund,anonymous:false,status:"PENDING VERIFICATION — wallet tx "+hash});
+  if(txEl)txEl.textContent="Transaction sent: "+hash+" — recorded as pending until the charity verifies it on-chain. Thank you!";
+  toast("Crypto sent ✓ Transaction recorded as pending verification.");
+ }catch(e){if(txEl)txEl.textContent="";toast("Send failed/cancelled: "+(e&&e.message?e.message:e))}}
+function recordManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel");const w=ws[sel?+sel.value:0];if(!w)return toast("Add a charity wallet address in Admin → Crypto Wallets first.");
+ const hash=(($("#txHash")||{}).value||"").trim();const ref="CF-CRYPTO-"+Math.random().toString(36).slice(2,8).toUpperCase();
+ store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:($("#dFirst")||{}).value||"",last:"",email:($("#dEmail")||{}).value||"",country:"",message:"Manual "+w.asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_manual",coin:w.asset,txHash:hash||"(not provided)",fund:($("#dFund")||{}).value||DON.fund,anonymous:false,status:"PENDING VERIFICATION — manual wallet payment"+(hash?" tx "+hash:"")});
+ toast("Thank you — recorded as pending verification. We will confirm on-chain.");}
+$("#wcConnectBtn")?.addEventListener("click",wcConnect);
+$("#wcSendBtn")?.addEventListener("click",wcSend);
+$("#manualSentBtn")?.addEventListener("click",recordManual);
+$("#wcWalletSel")?.addEventListener("change",updateEstimates);
+$("#manualWalletSel")?.addEventListener("change",updateManual);
+$("#copyAddrBtn")?.addEventListener("click",async()=>{const a=$("#manualAddr");if(!a||!a.value)return;try{await navigator.clipboard.writeText(a.value);toast("Wallet address copied ✓")}catch(e){a.select();try{document.execCommand("copy")}catch(_){}toast("Wallet address selected — copy it manually.")}});
+loadWallets();
+
+if(typeof fetch==="function"){fetch("/api/status").then(r=>r.ok?r.json():null).then(d=>{if(!d)return;DON.liveCard=!!d.card;DON.liveCrypto=!!d.crypto;DON.wcProjectId=d.walletConnectProjectId||"";const bn=$("#payBanner");if(bn&&(d.card||d.crypto)){bn.innerHTML="<strong>Secure live payments are on.</strong><br>"+(d.card?"Card payments go to Stripe secure hosted checkout (including monthly giving). ":"")+(d.crypto?"Crypto payments go to NOWPayments secure hosted checkout (one-time).":"")+"Card and crypto details are never entered or stored on this website."}const cn=$("#consentNote");if(cn&&(d.card||d.crypto))cn.innerHTML="I will be redirected to the secure payment provider to complete this payment. A receipt will be emailed to me.";upd()}).catch(()=>{})}
 upd()}
 /* drawer + search */
 const drawerLinks=[["Home","#/"],["About Us","#/about"],["Our Mission & Vision","#/mission"],["Our Programmes","#/programmes"],["Our Projects","#/projects"],["Where We Work","#/where"],["Campaigns","#/campaigns"],["Donate","#/donate"],["Sponsor a Programme","#/sponsor"],["Volunteer","#/volunteer"],["Corporate Partnerships","#/corporate"],["Fundraising","#/fundraising"],["Impact & Results","#/impact"],["Financial Transparency","#/transparency"],["Stories & News","#/stories"],["FAQs","#/faq"],["Contact Us","#/contact"],["Admin Dashboard","#/admin"]];
@@ -500,6 +605,9 @@ $("#searchResults").addEventListener("click",e=>{if(e.target.closest("a"))closeS
 /* global forms & clicks */
 document.addEventListener("click",e=>{
 const faqBtn=e.target.closest(".faq button");if(faqBtn){const f=faqBtn.parentElement;f.classList.toggle("open");faqBtn.setAttribute("aria-expanded",f.classList.contains("open"));return}
+const wt=e.target.closest("[data-wallet-toggle]");if(wt){const a=store.get("cf_wallets");const i=+wt.dataset.walletToggle;if(a[i]){a[i].enabled=a[i].enabled===false?true:false;store.set("cf_wallets",a);toast(a[i].enabled?"Wallet enabled for donors.":"Wallet disabled for donors.");render()}return}
+if(e.target.id==="exportWallets"){const blob=new Blob([JSON.stringify({wallets:store.get("cf_wallets")},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crypto-wallets.json";a.click();toast("Exported. Replace config/crypto-wallets.json in the repo with this file, commit and deploy to publish.");return}
+if(e.target.id==="saveWcPid"){const v=(document.querySelector("#wcPidInput")||{}).value.trim();if(v)localStorage.setItem("cf_wc_project_id",v);else localStorage.removeItem("cf_wc_project_id");toast("Project ID saved on this device. For all visitors set WALLET_CONNECT_PROJECT_ID in Vercel env vars.");return}
 const del=e.target.closest("[data-del]");if(del){const [k,i]=del.dataset.del.split(":");const a=store.get(k);a.splice(+i,1);store.set(k,a);toast("Record deleted.");render();return}
 });
 document.addEventListener("submit",async e=>{
@@ -515,6 +623,14 @@ if(id==="volunteerForm"){e.preventDefault();store.add("cf_volunteers",{name:$("#
 if(id==="partnerForm"){e.preventDefault();store.add("cf_partners",{org:$("#pOrg").value,name:$("#pName").value,email:$("#pEmail").value,type:$("#pType").value,msg:$("#pMsg").value,status:"New",date:new Date().toLocaleDateString("en-GB")});f.reset();toast("Partnership enquiry sent ✓ Thank you — we'll reply shortly.");return}
 if(id==="fundraiseForm"){e.preventDefault();store.add("cf_fundraisers",{name:$("#frName").value,email:$("#frEmail").value,type:$("#frType").value,msg:$("#frMsg").value,status:"New",date:new Date().toLocaleDateString("en-GB")});f.reset();toast("Love this idea ✓ Your fundraising enquiry is with our team.");return}
 if(id==="contactForm"){e.preventDefault();if($("#cHp").value)return;store.add("cf_contacts",{name:$("#cName").value,email:$("#cEmail").value,subject:$("#cSubject").value,category:$("#cCat").value,message:$("#cMsg").value,date:new Date().toLocaleDateString("en-GB")});f.reset();toast("Message sent ✓ Thank you — we'll reply within a few working days.");return}
+if(id==="walletForm"){e.preventDefault();const netRaw=$("#wNetwork").value;const addr=$("#wAddress").value.trim();const asset=$("#wAsset").value;const isEvm=["1","137","8453","42161"].includes(netRaw);let ok=true;let netName=netRaw;
+if(isEvm){ok=/^0x[a-fA-F0-9]{40}$/.test(addr);netName={1:"Ethereum",137:"Polygon",8453:"Base",42161:"Arbitrum"}[netRaw]}
+else if(netRaw==="btc"){ok=/^([13][a-km-zA-HJ-NP-Z0-9]{25,34}|bc1[a-z0-9]{39,59})$/.test(addr);netName="Bitcoin"}
+else if(netRaw==="sol"){ok=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr);netName="Solana"}
+else if(netRaw==="tron"){ok=/^T[A-Za-z1-9]{33}$/.test(addr);netName="Tron"}
+if(!ok)return toast("That address does not look valid for "+netName+". Check and try again.");
+store.add("cf_wallets",{label:$("#wLabel").value.trim()||"Charity wallet",network:netName,chainId:isEvm?+netRaw:null,asset,address:addr,enabled:$("#wEnabled").checked,date:new Date().toLocaleDateString("en-GB")});
+toast("Wallet saved ✓ Export + publish config/crypto-wallets.json to show it to all donors.");location.hash="#/admin/wallets";render();return}
 if(id==="adminLogin"){e.preventDefault();if($("#aEmail").value.trim().toLowerCase()===ADMIN_EMAIL&&$("#aPass").value===ADMIN_PASS){sessionStorage.setItem("cf_admin","1");toast("Welcome back ✓ Signed in as Super Administrator (demo).");location.hash="#/admin/dashboard";render()}else toast("Incorrect email or password. Use the demo credentials shown below.");return}
 if(id==="createCampaign"){e.preventDefault();const title=$("#ccTitle").value.trim();const item={id:title.toLowerCase().replace(/[^a-z0-9]+/g,"-"),title,prog:$("#ccProg").value,target:+$("#ccTarget").value,raised:0,deadline:$("#ccDeadline").value||"To be confirmed",status:"Fundraising",blurb:$("#ccBlurb").value,problem:"This campaign was created by an administrator. Add the problem statement, intervention and allocation breakdown before promoting it.",intervention:"Add delivery details in the campaign record.",use:[["Programme delivery","80%"],["Administration capped","5%"]],img:IMG.books,note:"Created via admin dashboard. Progress shows verified donations only."};store.add("cf_custom_campaigns",item);toast("Campaign published ✓");location.hash="#/campaign/"+item.id;return}
 if(id==="createProject"){e.preventDefault();const title=$("#cpTitle").value.trim();const item={id:title.toLowerCase().replace(/[^a-z0-9]+/g,"-"),title,country:$("#cpCountry").value,region:"Added via admin",cat:$("#cpCat").value,status:"Fundraising",img:IMG.classroom,target:+$("#cpTarget").value,raised:0,start:"To be confirmed",end:"To be confirmed",desc:$("#cpDesc").value,objectives:["Objectives to be detailed by the project team."],partners:"To be confirmed after due diligence."};store.add("cf_custom_projects",item);toast("Project published ✓");location.hash="#/project/"+item.id;return}
