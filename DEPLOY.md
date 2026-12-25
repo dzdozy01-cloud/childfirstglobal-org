@@ -52,3 +52,10 @@ None are needed for the current static site. When payment/email/database integra
 - Next step: after the GitHub upload, deployment is triggered from the repo (git_source, ref `main`)
   and verified READY before the production URL is announced. Connect the repo in
   Vercel → Project Settings → Git if prompted to authorise the Vercel GitHub app.
+
+## Update — card + crypto payments (code ready, push pending)
+Added Stripe card checkout + NOWPayments crypto invoices as Vercel serverless
+functions (`api/checkout.js`, `api/crypto.js`, `api/webhooks/*`) with a Card/Crypto
+selector on the Donate page. Live payment requires provider keys set in Vercel
+env vars (see PAYMENTS.md); until then endpoints return 503 and the form uses
+labelled test mode. Push this commit to `main` to deploy the functions.
