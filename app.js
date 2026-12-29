@@ -568,7 +568,7 @@ $("#wcSendBtn")?.addEventListener("click",wcSend);
 $("#manualSentBtn")?.addEventListener("click",recordManual);
 $("#wcWalletSel")?.addEventListener("change",e=>{const g=$("#walletChainSel");if(g)g.value=e.target.value;syncWalletUI()});
 $("#manualWalletSel")?.addEventListener("change",e=>{const g=$("#walletChainSel");if(g)g.value=e.target.value;syncWalletUI()});
-function showManual(force){const b=$("#manualSendBox"),tb=$("#manualToggleBtn");if(!b)return;const show=force===true?true:b.style.display==="none";b.style.display=show?"block":"none";if(tb)tb.textContent=show?"Hide manual send":"No WalletConnect? Send manually instead"}
+function showManual(force){const b=$("#manualSendBox"),tb=$("#manualToggleBtn");if(!b)return;const show=force===true?true:b.style.display==="none";b.style.display=show?"block":"none";if(tb)tb.textContent=show?"Hide":"No WalletConnect? Send manually instead"}
 $("#manualToggleBtn")?.addEventListener("click",()=>showManual());
 $("#walletChainSel")?.addEventListener("change",syncWalletUI);
 $("#walletAssetSel")?.addEventListener("change",e=>{buildChainOpts(e.target.value);syncWalletUI()});
