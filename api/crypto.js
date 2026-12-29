@@ -1,10 +1,10 @@
 // POST /api/crypto — creates a NOWPayments hosted invoice for CRYPTO donations.
-// Donor pays on NOWPayments' secure page (BTC/ETH/LTC/USDT/USDC/SOL), one-time only.
+// Donor pays on NOWPayments' secure page (BTC/ETH/BNB/SOL/SUI/USDT/USDC), one-time only.
 // Requires env: NOWPAYMENTS_API_KEY (+ APP_URL or request host for the IPN callback).
 // Without it, returns 503 payment_not_configured and the frontend falls back to test mode.
 const { sendJson, getOrigin, makeRef, validateDonation, readJsonBody } = require('./_lib');
 
-const COINS = ['btc', 'eth', 'ltc', 'usdttrc20', 'usdcerc20', 'sol'];
+const COINS = ['btc', 'eth', 'bnbbsc', 'sui', 'usdttrc20', 'usdcerc20', 'sol'];
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'method_not_allowed' });

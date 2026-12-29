@@ -219,7 +219,7 @@ return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for conside
 <button type="button" class="btn btn-outline btn-block" id="manualSentBtn">I have sent this payment</button>
 <p class="hint">Manual wallet payments are recorded as pending until the charity verifies the transaction on-chain. Crypto payments are irreversible.</p></details>
 <details style="margin-top:12px"><summary style="font-weight:800;color:var(--navy);cursor:pointer">Or use NOWPayments hosted checkout</summary>
-<div class="field" style="margin-top:10px"><label class="f" for="dCoin">Cryptocurrency</label><select id="dCoin"><option value="usdcerc20">USDC (Ethereum) — stablecoin</option><option value="usdttrc20">USDT (Tron) — stablecoin</option><option value="btc">Bitcoin (BTC)</option><option value="eth">Ethereum (ETH)</option><option value="ltc">Litecoin (LTC)</option><option value="sol">Solana (SOL)</option></select><p class="hint">One-time only via NOWPayments when provider keys are configured — use the main Donate button below.</p></div></details>
+<div class="field" style="margin-top:10px"><label class="f" for="dCoin">Cryptocurrency</label><select id="dCoin"><option value="usdcerc20">USDC (Ethereum) — stablecoin</option><option value="usdttrc20">USDT (Tron) — stablecoin</option><option value="btc">Bitcoin (BTC)</option><option value="eth">Ethereum (ETH)</option><option value="bnbbsc">BNB (BNB Smart Chain)</option><option value="sui">Sui (SUI)</option><option value="sol">Solana (SOL)</option></select><p class="hint">One-time only via NOWPayments when provider keys are configured — use the main Donate button below.</p></div></details>
 </div>
 <label class="f" style="margin-top:20px">Choose an amount (<span id="curSym">£</span>)</label>
 <div class="amt-grid" id="amtGrid">${[10,25,50,100,250].map(a=>`<button type="button" class="amt ${a===DON.amt?"sel":""}" data-amt="${a}">${money(a)}</button>`).join("")}<button type="button" class="amt" data-amt="custom" id="amtCustom">Custom</button></div>
@@ -416,15 +416,15 @@ else if(section==="wallets"){const W=store.get("cf_wallets");inner=`<div style="
 <div class="grid g2" style="margin-top:24px">
 <div class="form-card"><h3>Add wallet address</h3><form id="walletForm">
 <div class="field"><label class="f">Label</label><input id="wLabel" placeholder="e.g. Charity main wallet"></div>
-<div class="f2"><div class="field"><label class="f">Network</label><select id="wNetwork"><option value="1">Ethereum (ETH / ERC-20)</option><option value="137">Polygon</option><option value="8453">Base</option><option value="42161">Arbitrum</option><option value="btc">Bitcoin</option><option value="sol">Solana</option><option value="tron">Tron (USDT TRC-20)</option></select></div>
-<div class="field"><label class="f">Asset</label><select id="wAsset"><option>ETH</option><option>USDC</option><option>USDT</option><option>BTC</option><option>SOL</option><option>LTC</option></select></div></div>
+<div class="f2"><div class="field"><label class="f">Network</label><select id="wNetwork"><option value="1">Ethereum (ETH / ERC-20)</option><option value="137">Polygon</option><option value="8453">Base</option><option value="42161">Arbitrum</option><option value="56">BNB Smart Chain (BNB / BEP-20)</option><option value="btc">Bitcoin</option><option value="sol">Solana</option><option value="tron">Tron (USDT TRC-20)</option><option value="sui">Sui</option></select></div>
+<div class="field"><label class="f">Asset</label><select id="wAsset"><option>ETH</option><option>USDC</option><option>USDT</option><option>BTC</option><option>SOL</option><option>BNB</option><option>SUI</option></select></div></div>
 <div class="field"><label class="f">Wallet address *</label><input id="wAddress" required placeholder="0x… (EVM) / bc1… (Bitcoin) / Solana or Tron address"><p class="hint">Double-check network + address. Crypto sent to a wrong address/network cannot be recovered.</p></div>
 <label style="display:flex;gap:10px"><input type="checkbox" id="wEnabled" checked style="width:auto;margin-top:4px"><span class="small">Enabled for donors</span></label>
 <button class="btn btn-teal btn-block" style="margin-top:14px" type="submit">Add wallet address</button></form></div>
 <div class="form-card"><h3>WalletConnect</h3><p class="muted">Donors can connect MetaMask/injected wallets without any setup. Phone/QR wallets need a free Project ID from <strong>walletconnect.com</strong>.</p>
 <div class="field"><label class="f">WalletConnect Project ID (this device preview)</label><input id="wcPidInput" value="${localStorage.getItem("cf_wc_project_id")||""}" placeholder="Sign up at walletconnect.com → New Project"></div>
 <button class="btn btn-outline btn-block" id="saveWcPid" type="button">Save Project ID</button>
-<p class="hint" style="margin-top:10px">For all visitors, set it instead as Vercel env var <code>WALLET_CONNECT_PROJECT_ID</code> (Project IDs are public identifiers, safe to expose). One-click sending supports ETH on EVM networks + USDC/USDT on Ethereum &amp; USDC on Base; other assets use manual send.</p></div>
+<p class="hint" style="margin-top:10px">For all visitors, set it instead as Vercel env var <code>WALLET_CONNECT_PROJECT_ID</code> (Project IDs are public identifiers, safe to expose). One-click sending supports ETH and BNB native on EVM networks, plus USDC/USDT on Ethereum &amp; USDC on Base; SUI, BTC, SOL and Tron use manual send.</p></div>
 </div>`}
 else if(section==="settings"){inner=`<h2>Settings, roles &amp; security</h2><div class="grid g2"><div class="card"><div class="card-body"><h3>Roles designed</h3><ul class="check"><li>Super Administrator — full access incl. settings</li><li>Administrator — content, campaigns, projects</li><li>Content Editor — pages, stories, FAQs, SEO</li><li>Fundraising Manager — campaigns &amp; enquiries</li><li>Finance Manager — donations, exports, refunds*</li></ul><p class="hint">* Refunds executed only through the payment provider. Financial/donor exports restricted to Finance roles in production.</p></div></div>
 <div class="card"><div class="card-body"><h3>Production security checklist</h3><ul class="check"><li>Hashed passwords (Argon2/bcrypt) + MFA</li><li>HTTPS everywhere, secure cookies, CSRF tokens</li><li>Rate-limited login, lockout &amp; audit logs</li><li>Secrets in environment variables only</li><li>Daily encrypted backups with tested restore</li><li>Role checks enforced server-side</li></ul><button class="btn btn-outline btn-sm" onclick="sessionStorage.removeItem('cf_admin');location.hash='#/admin';location.reload()">Sign out</button></div></div></div>`}
@@ -492,7 +492,7 @@ $("#paySeg")?.addEventListener("click",e=>{const btn=e.target.closest("[data-pay
 $("#dCoin")?.addEventListener("change",e=>{DON.coin=e.target.value});
 
 const fmtAddr=a=>a&&a.length>14?a.slice(0,6)+"…"+a.slice(-4):(a||"");
-const ASSET_ID={ETH:"ethereum",BTC:"bitcoin",SOL:"solana",USDC:"usd-coin",USDT:"tether"};
+const ASSET_ID={ETH:"ethereum",BTC:"bitcoin",SOL:"solana",BNB:"binancecoin",SUI:"sui",USDC:"usd-coin",USDT:"tether"};
 const assetId=a=>ASSET_ID[String(a||"").toUpperCase()]||"";
 const estFmt=(asset,n)=>{const dec=["USDC","USDT"].includes(asset)?2:asset==="BTC"?8:asset==="ETH"?6:4;return n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:dec})};
 const estimateFor=w=>{const id=assetId(w.asset);const price=id&&DON.prices&&DON.prices[id]&&DON.prices[id].gbp;if(!price)return null;return DON.amt/price};
@@ -519,7 +519,7 @@ async function wcConnect(){wcStatus("Connecting wallet…");
    const pid=(localStorage.getItem("cf_wc_project_id")||DON.wcProjectId||"").trim();
    if(!pid){wcStatus("WalletConnect needs a free Project ID (walletconnect.com). Owner: add WALLET_CONNECT_PROJECT_ID in Vercel, or save one in Admin → Crypto Wallets on this device. MetaMask/injected wallets and manual QR/address sending work without it.");return}
    const mod=await import("https://esm.sh/@walletconnect/ethereum-provider@2.17.0?bundle-deps");
-   provider=await mod.EthereumProvider.init({projectId:pid,chains:[1,137,8453,42161],showQrModal:true,methods:["eth_sendTransaction","personal_sign"],events:["accountsChanged","chainChanged"]});
+   provider=await mod.EthereumProvider.init({projectId:pid,chains:[1,137,8453,42161,56],showQrModal:true,methods:["eth_sendTransaction","personal_sign"],events:["accountsChanged","chainChanged"]});
    const acc=await provider.request({method:"eth_requestAccounts"});DON.wcProvider=provider;DON.wcAddress=acc&&acc[0];
   }
   if(!DON.wcAddress)throw new Error("No wallet account returned.");
@@ -527,7 +527,7 @@ async function wcConnect(){wcStatus("Connecting wallet…");
   wcStatus("Connected: "+fmtAddr(DON.wcAddress)+" (chain "+chain+")");
   const sb=$("#wcSendBox");if(sb)sb.style.display="block";updateEstimates();
  }catch(e){wcStatus("Wallet connection failed or was cancelled: "+(e&&e.message?e.message:e)+". You can still send manually below.");}}
-const CHAIN_META={1:{name:"Ethereum",symbol:"ETH",rpc:"https://cloudflare-eth.com",explorer:"https://etherscan.io"},137:{name:"Polygon",symbol:"POL",rpc:"https://polygon-rpc.com",explorer:"https://polygonscan.com"},8453:{name:"Base",symbol:"ETH",rpc:"https://mainnet.base.org",explorer:"https://basescan.org"},42161:{name:"Arbitrum",symbol:"ETH",rpc:"https://arb1.arbitrum.io/rpc",explorer:"https://arbiscan.io"}};
+const CHAIN_META={1:{name:"Ethereum",symbol:"ETH",rpc:"https://cloudflare-eth.com",explorer:"https://etherscan.io"},137:{name:"Polygon",symbol:"POL",rpc:"https://polygon-rpc.com",explorer:"https://polygonscan.com"},8453:{name:"Base",symbol:"ETH",rpc:"https://mainnet.base.org",explorer:"https://basescan.org"},42161:{name:"Arbitrum",symbol:"ETH",rpc:"https://arb1.arbitrum.io/rpc",explorer:"https://arbiscan.io"},56:{name:"BNB Smart Chain",symbol:"BNB",rpc:"https://bsc-dataseed.binance.org",explorer:"https://bscscan.com"}};
 const TOKEN_CONTRACTS={"1:USDC":"0xA0b86991c6218b36c1d19D1e9e9Eb0CE1c9e0a0C","1:USDT":"0xdAC17F958D2ee523a2206206994597C13D831ec7","8453:USDC":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"};
 function toUnits(amount,decimals){const s=Number(amount).toFixed(decimals+2);const neg=s.startsWith("-");const clean=neg?s.slice(1):s;const parts=clean.split(".");const intp=parts[0]||"0";const frac=((parts[1]||"")+"0".repeat(decimals)).slice(0,decimals);const v=BigInt(intp+frac||"0");return neg?-v:v}
 async function wcSend(){const ws=DON.wallets||[];const sel=$("#wcWalletSel");const w=ws[sel?+sel.value:0];const txEl=$("#wcTx");
@@ -535,8 +535,8 @@ async function wcSend(){const ws=DON.wallets||[];const sel=$("#wcWalletSel");con
  if(!w.chainId)return toast("This wallet is manual-send only ("+w.asset+" · "+w.network+"). Use the manual section below.");
  if(!DON.wcProvider){await wcConnect();if(!DON.wcProvider)return}
  const amt=estimateFor(w);if(!amt)return toast("Could not get a live GBP rate for "+w.asset+" — please send manually below.");
- const asset=(w.asset||"").toUpperCase();const isNative=asset==="ETH";const contract=TOKEN_CONTRACTS[w.chainId+":"+asset];
- if(!isNative&&!contract)return toast("One-click sending supports ETH, plus USDC/USDT on Ethereum and USDC on Base. For this wallet please use manual sending below.");
+ const asset=(w.asset||"").toUpperCase();const isNative=asset==="ETH"||asset==="BNB";const contract=TOKEN_CONTRACTS[w.chainId+":"+asset];
+ if(!isNative&&!contract)return toast("One-click sending supports ETH and BNB native, plus USDC/USDT on Ethereum and USDC on Base. For this wallet please use manual sending below.");
  try{
   const hexChain="0x"+Number(w.chainId).toString(16);
   try{await DON.wcProvider.request({method:"wallet_switchEthereumChain",params:[{chainId:hexChain}]})}catch(sw){if(sw&&sw.code===4902){const m=CHAIN_META[w.chainId];await DON.wcProvider.request({method:"wallet_addEthereumChain",params:[{chainId:hexChain,chainName:m.name,rpcUrls:[m.rpc],nativeCurrency:{name:m.name,symbol:m.symbol,decimals:18},blockExplorerUrls:[m.explorer]}]});await DON.wcProvider.request({method:"wallet_switchEthereumChain",params:[{chainId:hexChain}]})}else if(sw&&sw.code===4001)throw sw}
@@ -620,11 +620,12 @@ if(id==="volunteerForm"){e.preventDefault();store.add("cf_volunteers",{name:$("#
 if(id==="partnerForm"){e.preventDefault();store.add("cf_partners",{org:$("#pOrg").value,name:$("#pName").value,email:$("#pEmail").value,type:$("#pType").value,msg:$("#pMsg").value,status:"New",date:new Date().toLocaleDateString("en-GB")});f.reset();toast("Partnership enquiry sent ✓ Thank you — we'll reply shortly.");return}
 if(id==="fundraiseForm"){e.preventDefault();store.add("cf_fundraisers",{name:$("#frName").value,email:$("#frEmail").value,type:$("#frType").value,msg:$("#frMsg").value,status:"New",date:new Date().toLocaleDateString("en-GB")});f.reset();toast("Love this idea ✓ Your fundraising enquiry is with our team.");return}
 if(id==="contactForm"){e.preventDefault();if($("#cHp").value)return;store.add("cf_contacts",{name:$("#cName").value,email:$("#cEmail").value,subject:$("#cSubject").value,category:$("#cCat").value,message:$("#cMsg").value,date:new Date().toLocaleDateString("en-GB")});f.reset();toast("Message sent ✓ Thank you — we'll reply within a few working days.");return}
-if(id==="walletForm"){e.preventDefault();const netRaw=$("#wNetwork").value;const addr=$("#wAddress").value.trim();const asset=$("#wAsset").value;const isEvm=["1","137","8453","42161"].includes(netRaw);let ok=true;let netName=netRaw;
-if(isEvm){ok=/^0x[a-fA-F0-9]{40}$/.test(addr);netName={1:"Ethereum",137:"Polygon",8453:"Base",42161:"Arbitrum"}[netRaw]}
+if(id==="walletForm"){e.preventDefault();const netRaw=$("#wNetwork").value;const addr=$("#wAddress").value.trim();const asset=$("#wAsset").value;const isEvm=["1","137","8453","42161","56"].includes(netRaw);let ok=true;let netName=netRaw;
+if(isEvm){ok=/^0x[a-fA-F0-9]{40}$/.test(addr);netName={1:"Ethereum",137:"Polygon",8453:"Base",42161:"Arbitrum",56:"BNB Smart Chain"}[netRaw]}
 else if(netRaw==="btc"){ok=/^([13][a-km-zA-HJ-NP-Z0-9]{25,34}|bc1[a-z0-9]{39,59})$/.test(addr);netName="Bitcoin"}
 else if(netRaw==="sol"){ok=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr);netName="Solana"}
 else if(netRaw==="tron"){ok=/^T[A-Za-z1-9]{33}$/.test(addr);netName="Tron"}
+else if(netRaw==="sui"){ok=/^0x[a-fA-F0-9]{64}$/.test(addr);netName="Sui"}
 if(!ok)return toast("That address does not look valid for "+netName+". Check and try again.");
 store.add("cf_wallets",{label:$("#wLabel").value.trim()||"Charity wallet",network:netName,chainId:isEvm?+netRaw:null,asset,address:addr,enabled:$("#wEnabled").checked,date:new Date().toLocaleDateString("en-GB")});
 toast("Wallet saved ✓ Export + publish config/crypto-wallets.json to show it to all donors.");location.hash="#/admin/wallets";render();return}
