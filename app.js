@@ -622,7 +622,8 @@ else if(netRaw==="btc"){ok=/^([13][a-km-zA-HJ-NP-Z0-9]{25,34}|bc1[a-z0-9]{39,59}
 else if(netRaw==="sol"){ok=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr);netName="Solana"}
 else if(netRaw==="tron"){ok=/^T[A-Za-z1-9]{33}$/.test(addr);netName="Tron"}
 else if(netRaw==="ltc"){ok=/^([LM3][a-km-zA-HJ-NP-Z0-9]{25,34}|ltc1[a-z0-9]{38,58})$/.test(addr);netName="Litecoin"}
-if(!ok)return toast("That address does not look valid for "+netName+". Check and try again.");
+let hint="";if(isEvm)hint=/^bc1/i.test(addr)?" That looks like a Bitcoin (bc1\u2026) address \u2014 this network needs an EVM address starting with 0x (42 characters, e.g. your MetaMask/BNB wallet address).":" Use an EVM address starting with 0x (42 characters).";else if(netRaw==="btc")hint=" Use a Bitcoin address (starts with 1, 3 or bc1).";else if(netRaw==="tron")hint=" Use a Tron address starting with T (34 characters).";else if(netRaw==="sol")hint=" Use a Solana address (32\u201344 characters).";else if(netRaw==="ltc")hint=" Use a Litecoin address (starts with L, M, 3 or ltc1).";
+if(!ok)return toast("That address does not look valid for "+netName+"."+hint);
 store.add("cf_wallets",{label:$("#wLabel").value.trim()||"Charity wallet",network:netName,chainId:isEvm?+netRaw:null,asset,address:addr,enabled:$("#wEnabled").checked,date:new Date().toLocaleDateString("en-GB")});
 toast("Wallet saved ✓ Export + publish config/crypto-wallets.json to show it to all donors.");location.hash="#/admin/wallets";render();return}
 if(id==="adminLogin"){e.preventDefault();if($("#aEmail").value.trim().toLowerCase()===ADMIN_EMAIL&&$("#aPass").value===ADMIN_PASS){sessionStorage.setItem("cf_admin","1");toast("Welcome back ✓ Signed in as Super Administrator (demo).");location.hash="#/admin/dashboard";render()}else toast("Incorrect email or password. Use the demo credentials shown below.");return}
