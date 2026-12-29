@@ -208,6 +208,7 @@ return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for conside
 <div id="cryptoWrap" style="margin-top:0">
 <div class="banner teal" style="padding:16px"><strong>Charity crypto wallets</strong><div class="f2" style="margin-top:8px"><div class="field"><label class="f" for="walletAssetSel">Asset</label><select id="walletAssetSel"><option value="">Loading…</option></select></div><div class="field"><label class="f" for="walletChainSel">Chain</label><select id="walletChainSel"><option value="">Loading…</option></select></div></div><div id="walletList"><p class="hint" style="margin:6px 0 0">Loading wallet addresses…</p></div></div>
 <button type="button" class="btn btn-outline btn-block" id="wcConnectBtn" style="margin-top:12px">Connect Wallet — WalletConnect</button>
+<button type="button" class="btn btn-outline btn-block" id="wcDisconnectBtn" style="margin-top:12px;display:none">Disconnect Wallet</button>
 <p class="hint" id="wcStatus">Connect MetaMask or any WalletConnect wallet to send directly from your wallet to the charity wallet.</p>
 <div id="wcSendBox" style="display:none;margin-top:10px"><label class="f">Send to the charity wallet selected above</label><select id="wcWalletSel" style="display:none" aria-hidden="true"></select><p class="hint" id="wcEstimate"></p><button type="button" class="btn btn-teal btn-block" id="wcSendBtn">Send with connected wallet</button><p class="hint" id="wcTx"></p></div>
 <details style="margin-top:12px"><summary style="font-weight:800;color:var(--navy);cursor:pointer">No WalletConnect? Send manually to the wallet address</summary>
@@ -529,7 +530,7 @@ async function wcConnect(){wcStatus("Connecting wallet…");
   if(!DON.wcAddress)throw new Error("No wallet account returned.");
   const chain=await DON.wcProvider.request({method:"eth_chainId"}).catch(()=>" ?");
   wcStatus("Connected: "+fmtAddr(DON.wcAddress)+" (chain "+chain+")");
-  const sb=$("#wcSendBox");if(sb)sb.style.display="block";updateEstimates();
+  const sb=$("#wcSendBox");if(sb)sb.style.display="block";const cb=$("#wcConnectBtn");if(cb)cb.style.display="none";const db=$("#wcDisconnectBtn");if(db)db.style.display="block";updateEstimates();
  }catch(e){wcStatus("Wallet connection failed or was cancelled: "+(e&&e.message?e.message:e)+". You can still send manually below.");}}
 const CHAIN_META={1:{name:"Ethereum",symbol:"ETH",rpc:"https://cloudflare-eth.com",explorer:"https://etherscan.io"},137:{name:"Polygon",symbol:"POL",rpc:"https://polygon-rpc.com",explorer:"https://polygonscan.com"},8453:{name:"Base",symbol:"ETH",rpc:"https://mainnet.base.org",explorer:"https://basescan.org"},42161:{name:"Arbitrum",symbol:"ETH",rpc:"https://arb1.arbitrum.io/rpc",explorer:"https://arbiscan.io"},56:{name:"BNB Smart Chain",symbol:"BNB",rpc:"https://bsc-dataseed.binance.org",explorer:"https://bscscan.com"}};
 const TOKEN_CONTRACTS={"1:USDC":"0xA0b86991c6218b36c1d19D1e9e9Eb0CE1c9e0a0C","1:USDT":"0xdAC17F958D2ee523a2206206994597C13D831ec7","8453:USDC":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","56:USDT":"0x55d398326f99059fF775485246999027B3197955"};
@@ -558,7 +559,9 @@ function recordManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel")
  const hash=(($("#txHash")||{}).value||"").trim();const ref="CF-CRYPTO-"+Math.random().toString(36).slice(2,8).toUpperCase();
  store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:($("#dFirst")||{}).value||"",last:"",email:($("#dEmail")||{}).value||"",country:"",message:"Manual "+w.asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_manual",coin:w.asset,txHash:hash||"(not provided)",fund:($("#dFund")||{}).value||DON.fund,anonymous:false,status:"PENDING VERIFICATION — manual wallet payment"+(hash?" tx "+hash:"")});
  toast("Thank you — recorded as pending verification. We will confirm on-chain.");}
+async function wcDisconnect(){try{if(DON.wcProvider&&typeof DON.wcProvider.disconnect==="function")await DON.wcProvider.disconnect()}catch(e){}DON.wcProvider=null;DON.wcAddress="";const sb=$("#wcSendBox");if(sb)sb.style.display="none";const cb=$("#wcConnectBtn");if(cb)cb.style.display="block";const db=$("#wcDisconnectBtn");if(db)db.style.display="none";const tx=$("#wcTx");if(tx)tx.textContent="";wcStatus("Wallet disconnected. Connect again to send from your wallet, or use manual send below.")}
 $("#wcConnectBtn")?.addEventListener("click",wcConnect);
+$("#wcDisconnectBtn")?.addEventListener("click",wcDisconnect);
 $("#wcSendBtn")?.addEventListener("click",wcSend);
 $("#manualSentBtn")?.addEventListener("click",recordManual);
 $("#wcWalletSel")?.addEventListener("change",e=>{const g=$("#walletChainSel");if(g)g.value=e.target.value;syncWalletUI()});
