@@ -198,7 +198,7 @@ function CampaignDetail(id){const c=allCampaigns().find(x=>x.id===id)||allCampai
 <h2 style="margin-top:40px">Campaign updates</h2><p class="muted">Updates will be published here as the campaign opens and delivery proceeds — with verified totals and partner reports.</p>
 <h3 style="margin-top:26px">Frequently asked questions</h3>${FAQS.slice(3,7).map(faqItem).join("")}</div></section>${ctaBand()}`}
 
-let DON={amt:50,freq:"Once",cur:"GBP",fund:"Where most needed",method:"crypto",wcProvider:null,wcAddress:"",wallets:[],prices:{},wcProjectId:""};
+let DON={amt:50,freq:"Once",cur:"GBP",fund:"Where most needed",method:"crypto",wcProvider:null,wcKind:"",wcAddress:"",wallets:[],prices:{},wcProjectId:""};
 const ASSET_NETWORKS={USDT:[["tron","Tron (TRC-20)"],["56","BNB Chain (BEP-20)"],["1","Ethereum (ERC-20)"],["sol","Solana"]],USDC:[["1","Ethereum (ERC-20)"],["8453","Base"],["sol","Solana"]],BTC:[["btc","Bitcoin"]],ETH:[["1","Ethereum (ERC-20)"],["8453","Base"],["42161","Arbitrum"]],TRX:[["tron","Tron (TRC-20)"]],BNB:[["56","BNB Chain (BEP-20)"]],SOL:[["sol","Solana"]],LTC:[["ltc","Litecoin"]]};
 const RATES={GBP:1,USD:1.27,EUR:1.17,CAD:1.74};
 function DonatePage(q={}){DON.fund=q.fund||"Where most needed";if(q.campaign)DON.fund=q.campaign;
@@ -519,13 +519,13 @@ const wcStatus=t=>{const el=$("#wcStatus");if(el)el.textContent=t};
 async function wcConnect(){wcStatus("Connecting wallet…");
  try{
   let provider=null;
-  if(window.ethereum){provider=window.ethereum;const acc=await provider.request({method:"eth_requestAccounts"});DON.wcProvider=provider;DON.wcAddress=acc&&acc[0];}
+  if(window.ethereum){provider=window.ethereum;try{await provider.request({method:"wallet_requestPermissions",params:[{eth_accounts:{}}]})}catch(pe){if(pe&&pe.code===4001)throw pe}const acc=await provider.request({method:"eth_requestAccounts"});DON.wcProvider=provider;DON.wcKind="injected";DON.wcAddress=acc&&acc[0];}
   else{
    const pid=(localStorage.getItem("cf_wc_project_id")||DON.wcProjectId||"").trim();
    if(!pid){wcStatus("WalletConnect needs a free Project ID (walletconnect.com). Owner: add WALLET_CONNECT_PROJECT_ID in Vercel, or save one in Admin → Crypto Wallets on this device. MetaMask/injected wallets and manual QR/address sending work without it.");return}
    const mod=await import("https://esm.sh/@walletconnect/ethereum-provider@2.17.0?bundle-deps");
-   provider=await mod.EthereumProvider.init({projectId:pid,chains:[1,137,8453,42161,56],showQrModal:true,methods:["eth_sendTransaction","personal_sign"],events:["accountsChanged","chainChanged"]});
-   const acc=await provider.request({method:"eth_requestAccounts"});DON.wcProvider=provider;DON.wcAddress=acc&&acc[0];
+   provider=DON.wcProvider||await mod.EthereumProvider.init({projectId:pid,chains:[1,137,8453,42161,56],showQrModal:true,methods:["eth_sendTransaction","personal_sign"],events:["accountsChanged","chainChanged"]});
+   if(provider.session){try{await provider.disconnect()}catch(_){}}const acc=await provider.connect();DON.wcProvider=provider;DON.wcKind="walletconnect";DON.wcAddress=acc&&acc[0];
   }
   if(!DON.wcAddress)throw new Error("No wallet account returned.");
   const chain=await DON.wcProvider.request({method:"eth_chainId"}).catch(()=>" ?");
@@ -559,7 +559,7 @@ function recordManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel")
  const hash=(($("#txHash")||{}).value||"").trim();const ref="CF-CRYPTO-"+Math.random().toString(36).slice(2,8).toUpperCase();
  store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:($("#dFirst")||{}).value||"",last:"",email:($("#dEmail")||{}).value||"",country:"",message:"Manual "+w.asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_manual",coin:w.asset,txHash:hash||"(not provided)",fund:($("#dFund")||{}).value||DON.fund,anonymous:false,status:"PENDING VERIFICATION — manual wallet payment"+(hash?" tx "+hash:"")});
  toast("Thank you — recorded as pending verification. We will confirm on-chain.");}
-async function wcDisconnect(){try{if(DON.wcProvider&&typeof DON.wcProvider.disconnect==="function")await DON.wcProvider.disconnect()}catch(e){}DON.wcProvider=null;DON.wcAddress="";const sb=$("#wcSendBox");if(sb)sb.style.display="none";const cb=$("#wcConnectBtn");if(cb)cb.style.display="block";const db=$("#wcDisconnectBtn");if(db)db.style.display="none";const tx=$("#wcTx");if(tx)tx.textContent="";wcStatus("Wallet disconnected. Connect again to send from your wallet, or use manual send below.")}
+async function wcDisconnect(){try{if(DON.wcProvider&&typeof DON.wcProvider.disconnect==="function")await DON.wcProvider.disconnect()}catch(e){}DON.wcProvider=null;DON.wcKind="";DON.wcAddress="";const sb=$("#wcSendBox");if(sb)sb.style.display="none";const cb=$("#wcConnectBtn");if(cb)cb.style.display="block";const db=$("#wcDisconnectBtn");if(db)db.style.display="none";const tx=$("#wcTx");if(tx)tx.textContent="";wcStatus("Wallet disconnected. Connect again to send from your wallet, or use manual send below.")}
 $("#wcConnectBtn")?.addEventListener("click",wcConnect);
 $("#wcDisconnectBtn")?.addEventListener("click",wcDisconnect);
 $("#wcSendBtn")?.addEventListener("click",wcSend);
