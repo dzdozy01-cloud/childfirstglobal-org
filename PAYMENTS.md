@@ -26,7 +26,7 @@ fees are paid by the donor's wallet as usual.
 
 Assets are matched to their respective networks automatically (pick the asset
 first): USDT (Tron / BNB Chain / Ethereum / Solana), USDC (Ethereum / Base /
-Solana), BTC (Bitcoin / Lightning), ETH (Ethereum / Base / Arbitrum),
+Solana), BTC (Bitcoin), ETH (Ethereum / Base / Arbitrum),
 TRX (Tron), BNB (BNB Chain), SOL (Solana), LTC (Litecoin).
 
 Wallets saved in Admin preview instantly on that device/browser. To publish
