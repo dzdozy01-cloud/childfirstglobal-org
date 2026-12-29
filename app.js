@@ -209,9 +209,10 @@ return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for conside
 <button type="button" class="btn btn-outline btn-block" id="wcConnectBtn" style="margin-top:12px">Connect Wallet — WalletConnect</button>
 <button type="button" class="btn btn-outline btn-block" id="wcDisconnectBtn" style="margin-top:12px;display:none">Disconnect Wallet</button>
 <p class="hint" id="wcStatus">Connect MetaMask or any WalletConnect wallet to send directly from your wallet to the charity wallet.</p>
-<div id="wcSendBox" style="display:none;margin-top:10px"><label class="f">Send to the charity wallet selected below</label><select id="wcWalletSel" style="display:none" aria-hidden="true"></select><p class="hint" id="wcEstimate"></p><button type="button" class="btn btn-teal btn-block" id="wcSendBtn">Send with connected wallet</button><p class="hint" id="wcTx"></p></div>
+<div id="wcSendBox" style="display:none;margin-top:10px"><label class="f">Send to the selected charity wallet</label><select id="wcWalletSel" style="display:none" aria-hidden="true"></select><p class="hint" id="wcEstimate"></p><button type="button" class="btn btn-teal btn-block" id="wcSendBtn">Send with connected wallet</button><p class="hint" id="wcTx"></p></div>
 <button type="button" class="btn btn-outline btn-block" id="manualToggleBtn" style="margin-top:12px">No WalletConnect? Send manually instead</button>
 <div id="manualSendBox" style="display:none;margin-top:12px">
+<div class="f2" style="margin-top:8px"><div class="field"><label class="f" for="walletAssetSel">Asset</label><select id="walletAssetSel"><option value="">Loading…</option></select></div><div class="field"><label class="f" for="walletChainSel">Chain</label><select id="walletChainSel"><option value="">Loading…</option></select></div></div><div id="walletList"><p class="hint" style="margin:6px 0 0">Loading wallet addresses…</p></div>
 <div class="field" style="margin-top:10px"><label class="f" id="manualWalletLabel">Charity wallet</label><select id="manualWalletSel" style="display:none" aria-hidden="true"></select></div>
 <label class="f">Charity wallet address — check the network matches!</label>
 <div style="display:flex;gap:8px"><input id="manualAddr" readonly><button type="button" class="btn btn-outline btn-sm" id="copyAddrBtn">Copy</button></div>
@@ -220,7 +221,7 @@ return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for conside
 <div class="field"><label class="f" for="txHash">Transaction hash after sending (optional)</label><input id="txHash" placeholder="0x…"></div>
 <button type="button" class="btn btn-outline btn-block" id="manualSentBtn">I have sent this payment</button>
 <p class="hint">Manual wallet payments are recorded as pending until the charity verifies the transaction on-chain. Crypto payments are irreversible.</p></div>
-<div class="banner teal" style="padding:16px;margin-top:12px"><div class="f2" style="margin-top:8px"><div class="field"><label class="f" for="walletAssetSel">Asset</label><select id="walletAssetSel"><option value="">Loading…</option></select></div><div class="field"><label class="f" for="walletChainSel">Chain</label><select id="walletChainSel"><option value="">Loading…</option></select></div></div><div id="walletList"><p class="hint" style="margin:6px 0 0">Loading wallet addresses…</p></div></div>
+
 </div>
 <label class="f" style="margin-top:20px">Choose an amount (<span id="curSym">£</span>)</label>
 <div class="amt-grid" id="amtGrid">${[10,25,50,100,250].map(a=>`<button type="button" class="amt ${a===DON.amt?"sel":""}" data-amt="${a}">${money(a)}</button>`).join("")}<button type="button" class="amt" data-amt="custom" id="amtCustom">Custom</button></div>
