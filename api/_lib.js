@@ -70,8 +70,8 @@ async function readRawBody(req) {
  * keyed by `ref`, upserting on provider events — this is the authoritative fundraising
  * record shown in the admin dashboard and on campaign progress bars.
  * Until a database is wired, records are logged server-side (visible in Vercel logs)
- * and also remain in the provider dashboards (NOWPayments / on-chain explorers), which are the
- * financial source of truth. NEVER mark a donation paid except from a verified webhook.
+ * and also remain in the provider dashboards (on-chain explorers), which are the
+ * financial source of truth. NEVER mark a donation paid except after on-chain verification.
  */
 function persistDonation(record) {
   console.log('[donation]', JSON.stringify({ ...record, at: new Date().toISOString() }));

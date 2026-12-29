@@ -2,9 +2,9 @@
   "name": "childfirst-global",
   "version": "1.0.0",
   "private": true,
-  "description": "ChildFirst Global \u2014 international children's charity website with WalletConnect/NOWPayments crypto donations.",
+  "description": "ChildFirst Global \u2014 international children's charity website with WalletConnect/manual crypto wallet donations.",
   "scripts": {
-    "check": "node --check app.js && node --check api/_lib.js && node --check api/status.js && node --check api/crypto.js && node --check api/webhooks/crypto.js"
+    "check": "node --check app.js && node --check api/_lib.js && node --check api/status.js"
   },
   "dependencies": {},
   "engines": {
