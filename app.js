@@ -203,9 +203,7 @@ const RATES={GBP:1,USD:1.27,EUR:1.17,CAD:1.74};
 function DonatePage(q={}){DON.fund=q.fund||"Where most needed";if(q.campaign)DON.fund=q.campaign;
 return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for considering support. This page shows the full donation experience in test mode — live payments activate after registration and provider approval.")}
 <section><div class="wrap"><div class="grid" style="grid-template-columns:1.15fr .85fr;gap:36px" id="donateGrid">
-<div class="form-card"><div class="banner" id="payBanner" style="margin-bottom:20px"><strong>Crypto donations only.</strong><br>Donate by connecting your wallet (WalletConnect), sending manually to a charity wallet address below, or using NOWPayments hosted checkout. Until charity wallet addresses are published in Admin → Crypto Wallets and NOWPayments keys are set in Vercel, hosted checkout stays in test mode and takes no payment. Always check the network before sending — crypto payments are irreversible.</div>
-</div>
-<form id="donateForm">
+<div class="form-card"><form id="donateForm">
 <div id="cryptoWrap" style="margin-top:0">
 <div class="banner teal" style="padding:16px"><strong>Charity crypto wallets</strong><div id="walletList"><p class="hint" style="margin:6px 0 0">Loading wallet addresses…</p></div></div>
 <button type="button" class="btn btn-outline btn-block" id="wcConnectBtn" style="margin-top:12px">Connect Wallet — WalletConnect</button>
