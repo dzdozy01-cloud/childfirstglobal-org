@@ -512,11 +512,19 @@ function renderWallets(){const list=$("#walletList");if(!list)return;const ws=DO
  syncWalletUI();}
 function updateEstimates(){const ws=DON.wallets||[];const we=$("#wcEstimate"),me=$("#manualEstimate");const getW=sel=>{const el=$(sel);return el&&ws[+el.value]};const txt=w=>{if(!w)return"Add a wallet address in Admin → Crypto Wallets first.";const pre=w.chainId?"":w.asset+" \u00b7 "+w.network+" is manual-send only (MetaMask/WalletConnect cannot send on "+w.network+") \u2014 send from your own "+w.network+" wallet or exchange to the charity address. ";const n=estimateFor(w);return pre+(n?`Estimated: send ≈ ${estFmt(w.asset,n)} ${w.asset} on ${w.network} for your ${money(DON.amt,DON.cur)} donation (live rate; your wallet conversion may differ).`:`Send ${w.asset} on ${w.network} to the address shown. Live GBP rate unavailable right now — your wallet will show the conversion.`);};if(we)we.textContent=txt(getW("#wcWalletSel"));if(me)me.textContent=txt(getW("#manualWalletSel"));}
 function updateManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel");const w=ws[sel?+sel.value:0];const addr=$("#manualAddr"),qr=$("#manualQr");if(addr)addr.value=w?w.address:"";if(qr){if(w){qr.style.display="block";qr.src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data="+encodeURIComponent(walletUri(w))}else qr.style.display="none"}updateEstimates();}
-async function loadWallets(){try{const local=(store.get("cf_wallets")||[]).filter(w=>w.enabled!==false);if(local.length){DON.wallets=local;renderWallets();return}}catch(e){}
+async function refreshPrices(){try{const cp=JSON.parse(localStorage.getItem("cf_prices")||"null");if(cp&&cp.rates&&Date.now()-cp.ts<600000&&!Object.keys(DON.prices||{}).length)DON.prices=cp.rates}catch(e){}
+ const ids=[...new Set((DON.wallets||[]).map(w=>assetId(w.asset)).filter(Boolean))];if(!ids.length)return DON.prices;
+ try{const pr=await fetch("https://api.coingecko.com/api/v3/simple/price?ids="+encodeURIComponent(ids.join(","))+"&vs_currencies=gbp");if(pr.ok){const dd=await pr.json();DON.prices=dd;try{localStorage.setItem("cf_prices",JSON.stringify({rates:dd,ts:Date.now()}))}catch(e){}updateEstimates();return DON.prices}}catch(e){}
+ const PAIR={BTC:"BTCGBP",ETH:"ETHGBP",BNB:"BNBBGBP",SOL:"SOLGBP",LTC:"LTCGBP",TRX:"TRXGBP",USDT:"USDTGBP",USDC:"USDCGBP"};
+ const need=[...new Set((DON.wallets||[]).map(w=>(w.asset||"").toUpperCase()))].filter(a=>PAIR[a]&&!(DON.prices[assetId(a)]||{}).gbp);
+ for(const a of need){try{const r=await fetch("https://api.binance.com/api/v3/ticker/price?symbol="+PAIR[a]);if(r.ok){const dd2=await r.json();const id=assetId(a);if(id&&dd2.price)DON.prices[id]={gbp:parseFloat(dd2.price)}}}catch(e){}}
+ if(need.length){try{localStorage.setItem("cf_prices",JSON.stringify({rates:DON.prices,ts:Date.now()}))}catch(e){}updateEstimates()}
+ return DON.prices}
+async function loadWallets(){try{const local=(store.get("cf_wallets")||[]).filter(w=>w.enabled!==false);if(local.length){DON.wallets=local;renderWallets();refreshPrices();return}}catch(e){}
  if(typeof fetch!=="function"){renderWallets();return}
  try{const r=await fetch("config/crypto-wallets.json");if(r.ok){const d=await r.json();DON.wallets=(d.wallets||[]).filter(w=>w.enabled!==false)}}catch(e){}
  renderWallets();
- try{const ids=[...new Set((DON.wallets||[]).map(w=>assetId(w.asset)).filter(Boolean))];if(ids.length){const pr=await fetch("https://api.coingecko.com/api/v3/simple/price?ids="+encodeURIComponent(ids.join(","))+"&vs_currencies=gbp");if(pr.ok){DON.prices=await pr.json();updateEstimates()}}}catch(e){}}
+ refreshPrices();}
 const wcStatus=t=>{const el=$("#wcStatus");if(el)el.textContent=t};
 async function wcConnect(){wcStatus("Connecting wallet…");
  try{
@@ -541,7 +549,7 @@ async function wcSend(){const ws=DON.wallets||[];const sel=$("#wcWalletSel");con
  if(!w)return toast("Add a charity wallet address in Admin → Crypto Wallets first.");
  if(!w.chainId)return toast("This wallet is manual-send only ("+w.asset+" · "+w.network+"). Use the manual section below.");
  if(!DON.wcProvider){await wcConnect();if(!DON.wcProvider)return}
- const amt=estimateFor(w);if(!amt)return toast("Could not get a live GBP rate for "+w.asset+" — please send manually below.");
+ let amt=estimateFor(w);if(!amt){try{await refreshPrices()}catch(e){}amt=estimateFor(w)}if(!amt)return toast("Could not get a live GBP rate for "+w.asset+" — please send manually below.");
  const asset=(w.asset||"").toUpperCase();const isNative=asset==="ETH"||asset==="BNB";const contract=TOKEN_CONTRACTS[w.chainId+":"+asset];
  if(!isNative&&!contract)return toast("One-click sending supports ETH native, BNB native, USDC/USDT on Ethereum, USDC on Base and USDT on BNB Chain. For this wallet please use manual sending below.");
  try{
