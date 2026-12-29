@@ -199,7 +199,7 @@ function CampaignDetail(id){const c=allCampaigns().find(x=>x.id===id)||allCampai
 <h3 style="margin-top:26px">Frequently asked questions</h3>${FAQS.slice(3,7).map(faqItem).join("")}</div></section>${ctaBand()}`}
 
 let DON={amt:50,freq:"Once",cur:"GBP",fund:"Where most needed",method:"crypto",coin:"usdcerc20",wcProvider:null,wcAddress:"",wallets:[],prices:{},wcProjectId:"",liveCard:false,liveCrypto:false};
-const ASSET_NETWORKS={USDT:[["tron","Tron (TRC-20)"],["56","BNB Chain (BEP-20)"],["1","Ethereum (ERC-20)"],["sol","Solana"]],USDC:[["1","Ethereum (ERC-20)"],["8453","Base"],["sol","Solana"]],BTC:[["btc","Bitcoin"],["lightning","Lightning"]],ETH:[["1","Ethereum (ERC-20)"],["8453","Base"],["42161","Arbitrum"]],TRX:[["tron","Tron (TRC-20)"]],BNB:[["56","BNB Chain (BEP-20)"]],SOL:[["sol","Solana"]],LTC:[["ltc","Litecoin"]],SUI:[["sui","Sui"]]};
+const ASSET_NETWORKS={USDT:[["tron","Tron (TRC-20)"],["56","BNB Chain (BEP-20)"],["1","Ethereum (ERC-20)"],["sol","Solana"]],USDC:[["1","Ethereum (ERC-20)"],["8453","Base"],["sol","Solana"]],BTC:[["btc","Bitcoin"],["lightning","Lightning"]],ETH:[["1","Ethereum (ERC-20)"],["8453","Base"],["42161","Arbitrum"]],TRX:[["tron","Tron (TRC-20)"]],BNB:[["56","BNB Chain (BEP-20)"]],SOL:[["sol","Solana"]],LTC:[["ltc","Litecoin"]]};
 const RATES={GBP:1,USD:1.27,EUR:1.17,CAD:1.74};
 function DonatePage(q={}){DON.fund=q.fund||"Where most needed";if(q.campaign)DON.fund=q.campaign;
 return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for considering support. This page shows the full donation experience in test mode — live payments activate after registration and provider approval.")}
@@ -220,7 +220,7 @@ return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for conside
 <button type="button" class="btn btn-outline btn-block" id="manualSentBtn">I have sent this payment</button>
 <p class="hint">Manual wallet payments are recorded as pending until the charity verifies the transaction on-chain. Crypto payments are irreversible.</p></details>
 <details style="margin-top:12px"><summary style="font-weight:800;color:var(--navy);cursor:pointer">Or use NOWPayments hosted checkout</summary>
-<div class="field" style="margin-top:10px"><label class="f" for="dCoin">Cryptocurrency</label><select id="dCoin"><option value="usdcerc20">USDC (Ethereum) — stablecoin</option><option value="usdttrc20">USDT (Tron) — stablecoin</option><option value="usdtbsc">USDT (BNB Chain) — stablecoin</option><option value="usdterc20">USDT (Ethereum) — stablecoin</option><option value="usdtsol">USDT (Solana) — stablecoin</option><option value="btc">Bitcoin (BTC)</option><option value="eth">Ethereum (ETH)</option><option value="bnbbsc">BNB (BNB Chain)</option><option value="sui">Sui (SUI)</option><option value="sol">Solana (SOL)</option><option value="trx">TRON (TRX)</option><option value="ltc">Litecoin (LTC)</option></select><p class="hint">One-time only via NOWPayments when provider keys are configured — use the main Donate button below.</p></div></details>
+<div class="field" style="margin-top:10px"><label class="f" for="dCoin">Cryptocurrency</label><select id="dCoin"><option value="usdcerc20">USDC (Ethereum) — stablecoin</option><option value="usdttrc20">USDT (Tron) — stablecoin</option><option value="usdtbsc">USDT (BNB Chain) — stablecoin</option><option value="usdterc20">USDT (Ethereum) — stablecoin</option><option value="usdtsol">USDT (Solana) — stablecoin</option><option value="btc">Bitcoin (BTC)</option><option value="eth">Ethereum (ETH)</option><option value="bnbbsc">BNB (BNB Chain)</option><option value="sol">Solana (SOL)</option><option value="trx">TRON (TRX)</option><option value="ltc">Litecoin (LTC)</option></select><p class="hint">One-time only via NOWPayments when provider keys are configured — use the main Donate button below.</p></div></details>
 </div>
 <label class="f" style="margin-top:20px">Choose an amount (<span id="curSym">£</span>)</label>
 <div class="amt-grid" id="amtGrid">${[10,25,50,100,250].map(a=>`<button type="button" class="amt ${a===DON.amt?"sel":""}" data-amt="${a}">${money(a)}</button>`).join("")}<button type="button" class="amt" data-amt="custom" id="amtCustom">Custom</button></div>
@@ -417,7 +417,7 @@ else if(section==="wallets"){const W=store.get("cf_wallets");inner=`<div style="
 <div class="grid g2" style="margin-top:24px">
 <div class="form-card"><h3>Add wallet address</h3><form id="walletForm">
 <div class="field"><label class="f">Label</label><input id="wLabel" placeholder="e.g. Charity main wallet"></div>
-<div class="f2"><div class="field"><label class="f">Asset</label><select id="wAsset"><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>TRX</option><option>BNB</option><option>SOL</option><option>LTC</option><option>SUI</option></select></div>
+<div class="f2"><div class="field"><label class="f">Asset</label><select id="wAsset"><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>TRX</option><option>BNB</option><option>SOL</option><option>LTC</option></select></div>
 <div class="field"><label class="f">Network</label><select id="wNetwork"><option value="tron">Tron (TRC-20)</option><option value="56">BNB Chain (BEP-20)</option><option value="1">Ethereum (ERC-20)</option><option value="sol">Solana</option></select></div></div>
 <div class="field"><label class="f">Wallet address *</label><input id="wAddress" required placeholder="0x… (EVM) / T… (Tron) / bc1…, ltc1… or Lightning address / Solana address"><p class="hint">Double-check network + address. Crypto sent to a wrong address/network cannot be recovered.</p></div>
 <label style="display:flex;gap:10px"><input type="checkbox" id="wEnabled" checked style="width:auto;margin-top:4px"><span class="small">Enabled for donors</span></label>
@@ -425,7 +425,7 @@ else if(section==="wallets"){const W=store.get("cf_wallets");inner=`<div style="
 <div class="form-card"><h3>WalletConnect</h3><p class="muted">Donors can connect MetaMask/injected wallets without any setup. Phone/QR wallets need a free Project ID from <strong>walletconnect.com</strong>.</p>
 <div class="field"><label class="f">WalletConnect Project ID (this device preview)</label><input id="wcPidInput" value="${localStorage.getItem("cf_wc_project_id")||""}" placeholder="Sign up at walletconnect.com → New Project"></div>
 <button class="btn btn-outline btn-block" id="saveWcPid" type="button">Save Project ID</button>
-<p class="hint" style="margin-top:10px">For all visitors, set it instead as Vercel env var <code>WALLET_CONNECT_PROJECT_ID</code> (Project IDs are public identifiers, safe to expose). Networks are matched to each asset automatically — pick the asset first. One-click sending supports ETH native (Ethereum/Base/Arbitrum), BNB native (BNB Chain), USDC/USDT on Ethereum, USDC on Base and USDT on BNB Chain; Tron, Solana, Sui, Bitcoin/Lightning and Litecoin wallets use manual send.</p></div>
+<p class="hint" style="margin-top:10px">For all visitors, set it instead as Vercel env var <code>WALLET_CONNECT_PROJECT_ID</code> (Project IDs are public identifiers, safe to expose). Networks are matched to each asset automatically — pick the asset first. One-click sending supports ETH native (Ethereum/Base/Arbitrum), BNB native (BNB Chain), USDC/USDT on Ethereum, USDC on Base and USDT on BNB Chain; Tron, Solana, Bitcoin/Lightning and Litecoin wallets use manual send.</p></div>
 </div>`}
 else if(section==="settings"){inner=`<h2>Settings, roles &amp; security</h2><div class="grid g2"><div class="card"><div class="card-body"><h3>Roles designed</h3><ul class="check"><li>Super Administrator — full access incl. settings</li><li>Administrator — content, campaigns, projects</li><li>Content Editor — pages, stories, FAQs, SEO</li><li>Fundraising Manager — campaigns &amp; enquiries</li><li>Finance Manager — donations, exports, refunds*</li></ul><p class="hint">* Refunds executed only through the payment provider. Financial/donor exports restricted to Finance roles in production.</p></div></div>
 <div class="card"><div class="card-body"><h3>Production security checklist</h3><ul class="check"><li>Hashed passwords (Argon2/bcrypt) + MFA</li><li>HTTPS everywhere, secure cookies, CSRF tokens</li><li>Rate-limited login, lockout &amp; audit logs</li><li>Secrets in environment variables only</li><li>Daily encrypted backups with tested restore</li><li>Role checks enforced server-side</li></ul><button class="btn btn-outline btn-sm" onclick="sessionStorage.removeItem('cf_admin');location.hash='#/admin';location.reload()">Sign out</button></div></div></div>`}
@@ -493,7 +493,7 @@ $("#paySeg")?.addEventListener("click",e=>{const btn=e.target.closest("[data-pay
 $("#dCoin")?.addEventListener("change",e=>{DON.coin=e.target.value});
 
 const fmtAddr=a=>a&&a.length>14?a.slice(0,6)+"…"+a.slice(-4):(a||"");
-const ASSET_ID={ETH:"ethereum",BTC:"bitcoin",SOL:"solana",BNB:"binancecoin",SUI:"sui",TRX:"tron",LTC:"litecoin",USDC:"usd-coin",USDT:"tether"};
+const ASSET_ID={ETH:"ethereum",BTC:"bitcoin",SOL:"solana",BNB:"binancecoin",TRX:"tron",LTC:"litecoin",USDC:"usd-coin",USDT:"tether"};
 const assetId=a=>ASSET_ID[String(a||"").toUpperCase()]||"";
 const estFmt=(asset,n)=>{const dec=["USDC","USDT"].includes(asset)?2:asset==="BTC"?8:asset==="ETH"?6:4;return n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:dec})};
 const estimateFor=w=>{const id=assetId(w.asset);const price=id&&DON.prices&&DON.prices[id]&&DON.prices[id].gbp;if(!price)return null;return DON.amt/price};
@@ -626,7 +626,6 @@ if(isEvm){ok=/^0x[a-fA-F0-9]{40}$/.test(addr);netName={1:"Ethereum",137:"Polygon
 else if(netRaw==="btc"){ok=/^([13][a-km-zA-HJ-NP-Z0-9]{25,34}|bc1[a-z0-9]{39,59})$/.test(addr);netName="Bitcoin"}
 else if(netRaw==="sol"){ok=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr);netName="Solana"}
 else if(netRaw==="tron"){ok=/^T[A-Za-z1-9]{33}$/.test(addr);netName="Tron"}
-else if(netRaw==="sui"){ok=/^0x[a-fA-F0-9]{64}$/.test(addr);netName="Sui"}
 else if(netRaw==="ltc"){ok=/^([LM3][a-km-zA-HJ-NP-Z0-9]{25,34}|ltc1[a-z0-9]{38,58})$/.test(addr);netName="Litecoin"}
 else if(netRaw==="lightning"){ok=/^([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|lnbc[a-z0-9]{20,})$/i.test(addr);netName="Lightning"}
 if(!ok)return toast("That address does not look valid for "+netName+". Check and try again.");
