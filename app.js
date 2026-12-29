@@ -206,7 +206,7 @@ return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for conside
 <section><div class="wrap"><div class="grid" style="grid-template-columns:1.15fr .85fr;gap:36px" id="donateGrid">
 <div class="form-card"><form id="donateForm">
 <div id="cryptoWrap" style="margin-top:0">
-<div class="banner teal" style="padding:16px"><strong>Charity crypto wallets</strong><label class="f" for="walletSel" style="margin-top:8px">Choose the wallet to donate to</label><select id="walletSel"><option value="">Loading wallet addresses…</option></select><div id="walletList"><p class="hint" style="margin:6px 0 0">Loading wallet addresses…</p></div></div>
+<div class="banner teal" style="padding:16px"><strong>Charity crypto wallets</strong><div class="f2" style="margin-top:8px"><div class="field"><label class="f" for="walletAssetSel">Asset</label><select id="walletAssetSel"><option value="">Loading…</option></select></div><div class="field"><label class="f" for="walletChainSel">Chain</label><select id="walletChainSel"><option value="">Loading…</option></select></div></div><div id="walletList"><p class="hint" style="margin:6px 0 0">Loading wallet addresses…</p></div></div>
 <button type="button" class="btn btn-outline btn-block" id="wcConnectBtn" style="margin-top:12px">Connect Wallet — WalletConnect</button>
 <p class="hint" id="wcStatus">Connect MetaMask or any WalletConnect wallet to send directly from your wallet to the charity wallet.</p>
 <div id="wcSendBox" style="display:none;margin-top:10px"><label class="f">Send to the charity wallet selected above</label><select id="wcWalletSel" style="display:none" aria-hidden="true"></select><p class="hint" id="wcEstimate"></p><button type="button" class="btn btn-teal btn-block" id="wcSendBtn">Send with connected wallet</button><p class="hint" id="wcTx"></p></div>
@@ -495,13 +495,17 @@ const assetId=a=>ASSET_ID[String(a||"").toUpperCase()]||"";
 const estFmt=(asset,n)=>{const dec=["USDC","USDT"].includes(asset)?2:asset==="BTC"?8:asset==="ETH"?6:4;return n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:dec})};
 const estimateFor=w=>{const id=assetId(w.asset);const price=id&&DON.prices&&DON.prices[id]&&DON.prices[id].gbp;if(!price)return null;return DON.amt/price};
 const walletUri=w=>{const a=(w.asset||"").toUpperCase();if(a==="BTC")return "bitcoin:"+w.address;if(a==="LTC")return "litecoin:"+w.address;if(a==="SOL")return "solana:"+w.address;if(w.chainId)return "ethereum:"+w.address+"@"+w.chainId;return w.address};
-function syncWalletUI(){const ws=DON.wallets||[];const gsel=$("#walletSel");const idx=gsel&&gsel.value!==""?+gsel.value:0;const wsel=$("#wcWalletSel"),msel=$("#manualWalletSel");if(wsel)wsel.value=String(idx);if(msel)msel.value=String(idx);const list=$("#walletList");const w=ws[idx];if(list)list.innerHTML=w?`<p class="hint" style="margin:6px 0 0"><strong>${w.asset} · ${w.network}</strong> <span class="wallet-addr" title="${w.address}">${fmtAddr(w.address)}</span> <span class="tag">${w.label||"Charity wallet"}</span></p>`:"";const ml=$("#manualWalletLabel");if(ml&&w)ml.textContent=w.asset+" \u00b7 "+w.network+" \u2014 "+(w.label||"Charity wallet");updateManual();updateEstimates()}
+function buildChainOpts(asset){const ws=DON.wallets||[];const csel=$("#walletChainSel");if(!csel)return;csel.innerHTML=ws.map((w,i)=>w.asset===asset?`<option value="${i}">${w.network}</option>`:"").join("")}
+function syncWalletUI(){const ws=DON.wallets||[];const csel=$("#walletChainSel"),asel=$("#walletAssetSel");const idx=csel&&csel.value!==""?+csel.value:0;const w=ws[idx];if(asel&&w&&asel.value!==w.asset){asel.value=w.asset;buildChainOpts(w.asset);if(csel)csel.value=String(idx)}const wsel=$("#wcWalletSel"),msel=$("#manualWalletSel");if(wsel)wsel.value=String(idx);if(msel)msel.value=String(idx);const list=$("#walletList");if(list)list.innerHTML=w?`<p class="hint" style="margin:6px 0 0"><strong>${w.asset} \u00b7 ${w.network}</strong> <span class="wallet-addr" title="${w.address}">${fmtAddr(w.address)}</span></p>`:"";const ml=$("#manualWalletLabel");if(ml&&w)ml.textContent=w.asset+" \u00b7 "+w.network;updateManual();updateEstimates()}
 function renderWallets(){const list=$("#walletList");if(!list)return;const ws=DON.wallets||[];
- const opts=ws.map((w,i)=>`<option value="${i}">${w.asset} \u00b7 ${w.network} \u2014 ${fmtAddr(w.address)}${w.label?" \u00b7 "+w.label:""}</option>`).join("");
- const wsel=$("#wcWalletSel"),msel=$("#manualWalletSel"),gsel=$("#walletSel");
- [wsel,msel,gsel].forEach(s=>{if(s)s.innerHTML=opts||'<option value="">No wallets configured</option>'});
- if(!ws.length){list.innerHTML='<p class="hint" style="margin:6px 0 0">Crypto wallet donations open once the charity adds wallet addresses in Admin \u2192 Crypto Wallets. The wallet dropdown will appear here as soon as addresses are published.</p>';if(gsel)gsel.disabled=true;updateEstimates();return}
- if(gsel)gsel.disabled=false;
+ const opts=ws.map((w,i)=>`<option value="${i}">${w.asset} \u00b7 ${w.network}</option>`).join("");
+ const wsel=$("#wcWalletSel"),msel=$("#manualWalletSel"),asel=$("#walletAssetSel"),csel=$("#walletChainSel");
+ [wsel,msel].forEach(s=>{if(s)s.innerHTML=opts||'<option value="">No wallets configured</option>'});
+ const assets=[...new Set(ws.map(w=>w.asset))];
+ if(asel)asel.innerHTML=assets.map(a=>`<option value="${a}">${a}</option>`).join("")||'<option value="">No wallets configured</option>';
+ if(!ws.length){list.innerHTML='<p class="hint" style="margin:6px 0 0">Crypto wallet donations open once the charity adds wallet addresses in Admin \u2192 Crypto Wallets. The asset and chain dropdowns will appear here as soon as addresses are published.</p>';if(asel)asel.disabled=true;if(csel){csel.disabled=true;csel.innerHTML='<option value="">No wallets configured</option>'}updateEstimates();return}
+ if(asel)asel.disabled=false;if(csel)csel.disabled=false;
+ buildChainOpts(assets[0]);
  syncWalletUI();}
 function updateEstimates(){const ws=DON.wallets||[];const we=$("#wcEstimate"),me=$("#manualEstimate");const getW=sel=>{const el=$(sel);return el&&ws[+el.value]};const txt=w=>{if(!w)return"Add a wallet address in Admin → Crypto Wallets first.";const n=estimateFor(w);return n?`Estimated: send ≈ ${estFmt(w.asset,n)} ${w.asset} on ${w.network} for your ${money(DON.amt,DON.cur)} donation (live rate; your wallet conversion may differ).`:`Send ${w.asset} on ${w.network} to the address shown. Live GBP rate unavailable right now — your wallet will show the conversion.`};if(we)we.textContent=txt(getW("#wcWalletSel"));if(me)me.textContent=txt(getW("#manualWalletSel"));}
 function updateManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel");const w=ws[sel?+sel.value:0];const addr=$("#manualAddr"),qr=$("#manualQr");if(addr)addr.value=w?w.address:"";if(qr){if(w){qr.style.display="block";qr.src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data="+encodeURIComponent(walletUri(w))}else qr.style.display="none"}updateEstimates();}
@@ -557,9 +561,10 @@ function recordManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel")
 $("#wcConnectBtn")?.addEventListener("click",wcConnect);
 $("#wcSendBtn")?.addEventListener("click",wcSend);
 $("#manualSentBtn")?.addEventListener("click",recordManual);
-$("#wcWalletSel")?.addEventListener("change",e=>{const g=$("#walletSel");if(g)g.value=e.target.value;syncWalletUI()});
-$("#manualWalletSel")?.addEventListener("change",e=>{const g=$("#walletSel");if(g)g.value=e.target.value;syncWalletUI()});
-$("#walletSel")?.addEventListener("change",syncWalletUI);
+$("#wcWalletSel")?.addEventListener("change",e=>{const g=$("#walletChainSel");if(g)g.value=e.target.value;syncWalletUI()});
+$("#manualWalletSel")?.addEventListener("change",e=>{const g=$("#walletChainSel");if(g)g.value=e.target.value;syncWalletUI()});
+$("#walletChainSel")?.addEventListener("change",syncWalletUI);
+$("#walletAssetSel")?.addEventListener("change",e=>{buildChainOpts(e.target.value);syncWalletUI()});
 $("#copyAddrBtn")?.addEventListener("click",async()=>{const a=$("#manualAddr");if(!a||!a.value)return;try{await navigator.clipboard.writeText(a.value);toast("Wallet address copied ✓")}catch(e){a.select();try{document.execCommand("copy")}catch(_){}toast("Wallet address selected — copy it manually.")}});
 loadWallets();
 
