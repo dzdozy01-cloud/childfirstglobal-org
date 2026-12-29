@@ -7,7 +7,7 @@ ChildFirst Global takes donations by **card** and **crypto** only. No PayPal, no
 | | Card | Crypto |
 |---|---|---|
 | Provider | **Stripe Checkout** (hosted) | **NOWPayments** (hosted invoice) |
-| Methods | Visa / Mastercard / Amex + wallets Stripe enables | BTC, ETH, BNB (BSC), SOL, SUI, USDT (Tron), USDC (Ethereum) |
+| Methods | Visa / Mastercard / Amex + wallets Stripe enables | USDT (Tron / BNB Chain / Ethereum / Solana), USDC (Ethereum / Base / Solana), BTC (Bitcoin / Lightning), ETH (Ethereum / Base / Arbitrum), TRX (Tron), BNB (BNB Chain), SOL (Solana), LTC (Litecoin), SUI (Sui) |
 | One-time | ✅ | ✅ |
 | Monthly/quarterly/annual | ✅ (Stripe subscriptions) | ❌ one-time only (blockchain payments can't auto-renew) |
 | Confirmation | Stripe webhook (`/api/webhooks/stripe`) | NOWPayments IPN webhook (`/api/webhooks/crypto`) |
