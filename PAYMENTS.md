@@ -1,4 +1,6 @@
-# Payments — Card (Stripe) + Crypto (NOWPayments only)
+# Payments — Crypto only (WalletConnect + NOWPayments)
+
+> **Update:** card payments have been removed (donate form, Stripe endpoints and dependency deleted). Required Vercel env vars: `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`, `WALLET_CONNECT_PROJECT_ID` (optional; needed for phone/QR WalletConnect), `APP_URL` (optional).
 
 ChildFirst Global takes donations by **card** and **crypto** only. No PayPal, no cheques-to-the-website, no card numbers ever touch this site.
 

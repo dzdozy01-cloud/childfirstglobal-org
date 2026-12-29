@@ -56,7 +56,7 @@ async function readJsonBody(req) {
   try { return JSON.parse(raw); } catch { return {}; }
 }
 
-// Read the exact raw bytes (needed for Stripe webhook signature verification).
+// Read the exact raw bytes (available for future webhook signature checks).
 async function readRawBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
   if (typeof req.body === 'string') return Buffer.from(req.body);
@@ -70,7 +70,7 @@ async function readRawBody(req) {
  * keyed by `ref`, upserting on provider events — this is the authoritative fundraising
  * record shown in the admin dashboard and on campaign progress bars.
  * Until a database is wired, records are logged server-side (visible in Vercel logs)
- * and also remain in the provider dashboards (Stripe / NOWPayments), which are the
+ * and also remain in the provider dashboards (NOWPayments / on-chain explorers), which are the
  * financial source of truth. NEVER mark a donation paid except from a verified webhook.
  */
 function persistDonation(record) {
