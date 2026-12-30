@@ -787,7 +787,7 @@ loadWallets();restoreWalletConnection();
 if(typeof fetch==="function"){fetch("/api/status").then(r=>r.ok?r.json():null).then(d=>{if(d)DON.wcProjectId=d.walletConnectProjectId||""}).catch(()=>{})}
 upd()}
 /* drawer + search */
-const drawerLinks=[["Home","#/"],["About Us","#/about"],["Our Mission & Vision","#/mission"],["Our Programmes","#/programmes"],["Our Projects","#/projects"],["Where We Work","#/where"],["Campaigns","#/campaigns"],["Donate","#/donate"],["Sponsor a Programme","#/sponsor"],["Volunteer","#/volunteer"],["Corporate Partnerships","#/corporate"],["Fundraising","#/fundraising"],["Impact & Results","#/impact"],["Financial Transparency","#/transparency"],["Stories & News","#/stories"],["FAQs","#/faq"],["Contact Us","#/contact"],["Admin Dashboard","#/admin"]];
+const drawerLinks=[["Home","#/"],["About Us","#/about"],["Our Mission & Vision","#/mission"],["Our Programmes","#/programmes"],["Our Projects","#/projects"],["Where We Work","#/where"],["Campaigns","#/campaigns"],["Donate","#/donate"],["Sponsor a Programme","#/sponsor"],["Volunteer","#/volunteer"],["Corporate Partnerships","#/corporate"],["Fundraising","#/fundraising"],["Impact & Results","#/impact"],["Financial Transparency","#/transparency"],["Stories & News","#/stories"],["FAQs","#/faq"],["Contact Us","#/contact"]];
 $("#drawerNav").innerHTML=drawerLinks.map(l=>`<a href="${l[1]}">${l[0]}</a>`).join("");
 function closeDrawer(){$("#drawer").classList.remove("open");$("#drawer").setAttribute("aria-hidden","true");$("#menuOpen").setAttribute("aria-expanded","false")}
 $("#menuOpen").addEventListener("click",()=>{$("#drawer").classList.add("open");$("#drawer").setAttribute("aria-hidden","false");$("#menuOpen").setAttribute("aria-expanded","true")});
@@ -810,8 +810,7 @@ function searchIndex(){return [
 ["FAQs","#/faq","Donations, tax, Gift Aid, receipts, volunteering"],
 ["Contact Us","#/contact","General, partnership, media enquiries"],
 ["Privacy Policy","#/privacy","Data, cookies, your rights"],
-["Child Safeguarding Policy","#/safeguarding","Protection standards, reporting concerns"],
-["Admin Dashboard","#/admin","Manage campaigns, projects, donations, volunteers"]]}
+["Child Safeguarding Policy","#/safeguarding","Protection standards, reporting concerns"]]}
 function doSearch(q){const term=q.toLowerCase().trim();const res=$("#searchResults");if(!term)return;const hits=searchIndex().filter(x=>(x[0]+" "+x[2]).toLowerCase().includes(term));res.innerHTML=hits.length?hits.map(h=>`<a href="${h[1]}"><strong>${h[0]}</strong><small>${h[2]}</small></a>`).join(""):'<p class="muted">No matches for “'+q+'”. Try “education”, “donate” or “volunteer”.</p>'}
 $("#searchOpen").addEventListener("click",()=>{$("#searchOverlay").classList.add("open");$("#searchOverlay").setAttribute("aria-hidden","false");setTimeout(()=>$("#searchInput").focus(),50)});
 const closeSearch=()=>{$("#searchOverlay").classList.remove("open");$("#searchOverlay").setAttribute("aria-hidden","true")};
