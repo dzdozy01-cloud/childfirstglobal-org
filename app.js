@@ -69,8 +69,7 @@ function HomePage(){return `
 <div class="hero-in"><div class="eyebrow" style="color:var(--gold)">International Children's Welfare Foundation · In Formation</div>
 <h1>Every child deserves a <em>better tomorrow.</em></h1>
 <p>ChildFirst Global supports vulnerable and underserved children worldwide with education, healthcare, nutrition, protection and the essentials every child needs to thrive.</p>
-<div class="hero-cta"><a class="btn btn-donate" href="#/donate">Donate - help build what's next ♥</a><a class="btn btn-ghost" href="#/programmes">Explore our programmes</a></div>
-<div class="hero-card"><div><b>Registration in progress</b><span>England &amp; Wales - number published once granted</span></div><div><b>Safeguarding first</b><span>Strict child-protection standards, always</span></div><div><b>Verified reporting only</b><span>No invented figures. Ever.</span></div></div></div></div>
+<div class="hero-cta"><a class="btn btn-donate" href="#/donate">Donate - help build what's next ♥</a></div></div></div>
 
 <section><div class="wrap split"><div class="reveal"><div class="eyebrow">Who we are</div><h2>Building a children's foundation the right way</h2>
 <p class="lead">ChildFirst Global is being established as an international humanitarian foundation for children who are orphaned, neglected, disadvantaged or simply underserved.</p>
