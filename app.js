@@ -512,7 +512,7 @@ ${d.secs.map(s=>`<h2 style="font-size:1.5rem;margin-top:28px">${s[0]}</h2><p>${s
 /* ---------- ADMIN ---------- */
 const ADMIN_EMAIL="admin@childfirstglobal.org",ADMIN_PASS="ChildFirst2026!";
 function AdminLoginPage(){if(sessionStorage.getItem("cf_admin")){location.hash="#/admin/dashboard";return""}
-return `<section style="padding:70px 0"><div class="wrap" style="max-width:480px"><div class="form-card"><div class="brand" style="margin-bottom:18px"><span><img class="brand-full-logo" style="height:118px" src="logo.png?v=payments37" alt="ChildFirst Global" width="1000" height="772"><small style="display:block;margin-top:8px">ADMINISTRATOR ACCESS</small></span></div>
+return `<section style="padding:70px 0"><div class="wrap" style="max-width:480px"><div class="form-card"><div class="brand" style="margin-bottom:18px"><span class="brand-mark"><img src="logo-mark.png?v=payments39" alt="" width="640" height="357"></span><span><strong>ChildFirst Global</strong><small>ADMINISTRATOR ACCESS</small></span></div>
 <h2 style="font-size:1.7rem">Sign in to the dashboard</h2><p class="muted">Manage campaigns, projects, donations, volunteers, partners and content - no developer needed for routine updates.</p>
 <form id="adminLogin"><div class="field"><label class="f" for="aEmail">Email</label><input id="aEmail" type="email" required autocomplete="username"></div>
 <div class="field"><label class="f" for="aPass">Password</label><input id="aPass" type="password" required autocomplete="current-password"></div>
