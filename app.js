@@ -201,6 +201,143 @@ function CampaignDetail(id){const c=allCampaigns().find(x=>x.id===id)||allCampai
 let DON={amt:50,freq:"Once",cur:"GBP",fund:"Where most needed",method:"crypto",wcProvider:null,wcKind:"",wcAddress:"",wcChain:"",wallets:[],prices:{},wcProjectId:""};
 const ASSET_NETWORKS={USDT:[["tron","Tron (TRC-20)"],["56","BNB Chain (BEP-20)"],["1","Ethereum (ERC-20)"],["sol","Solana"]],USDC:[["1","Ethereum (ERC-20)"],["8453","Base"],["sol","Solana"]],BTC:[["btc","Bitcoin"]],ETH:[["1","Ethereum (ERC-20)"],["8453","Base"],["42161","Arbitrum"]],TRX:[["tron","Tron (TRC-20)"]],BNB:[["56","BNB Chain (BEP-20)"]],SOL:[["sol","Solana"]],LTC:[["ltc","Litecoin"]]};
 const RATES={GBP:1,USD:1.27,EUR:1.17,CAD:1.74};
+
+/* ---- On-chain auto-verification (top-level so Donate + Admin can use it) ---- */
+const CHAIN_META={1:{name:"Ethereum",symbol:"ETH",rpc:"https://cloudflare-eth.com",explorer:"https://etherscan.io"},137:{name:"Polygon",symbol:"POL",rpc:"https://polygon-rpc.com",explorer:"https://polygonscan.com"},8453:{name:"Base",symbol:"ETH",rpc:"https://mainnet.base.org",explorer:"https://basescan.org"},42161:{name:"Arbitrum",symbol:"ETH",rpc:"https://arb1.arbitrum.io/rpc",explorer:"https://arbiscan.io"},56:{name:"BNB Smart Chain",symbol:"BNB",rpc:"https://bsc-dataseed.binance.org",explorer:"https://bscscan.com"}};
+const TOKEN_CONTRACTS={"1:USDC":"0xA0b86991c6218b36c1d19D1e9e9Eb0CE1c9e0a0C","1:USDT":"0xdAC17F958D2ee523a2206206994597C13D831ec7","8453:USDC":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","56:USDT":"0x55d398326f99059fF775485246999027B3197955"};
+const CONF_REQ={1:12,8453:6,42161:12,56:15,137:64};
+const SOL_MINTS={USDC:"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",USDT:"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"};
+const PRICE_IDS={ETH:"ethereum",BTC:"bitcoin",SOL:"solana",BNB:"binancecoin",TRX:"tron",LTC:"litecoin",USDC:"usd-coin",USDT:"tether"};
+function toUnits(amount,decimals){const t=Number(amount).toFixed(decimals+2);const neg=t.startsWith("-");const clean=neg?t.slice(1):t;const parts=clean.split(".");const intp=parts[0]||"0";const frac=((parts[1]||"")+"0".repeat(decimals)).slice(0,decimals);const v=BigInt(intp+frac||"0");return neg?-v:v}
+function amtSufficient(rec,exp){return rec*100n>=exp*99n}
+function hashLooksValid(w,hash){if(w.chainId)return /^0x[a-fA-F0-9]{64}$/.test(hash);const a=String(w.asset||"").toUpperCase();if(a==="SOL")return /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(hash);return /^0x[a-fA-F0-9]{64}$|^[a-fA-F0-9]{64}$/.test(hash)}
+async function rpcPost(url,method,params){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:method,params:params})});if(!r.ok)throw new Error("RPC HTTP "+r.status);const j=await r.json();if(j&&j.error)throw new Error(j.error.message||"RPC error");return j&&j.result}
+async function getJson(url){const r=await fetch(url);if(!r.ok)throw Object.assign(new Error("HTTP "+r.status),{httpStatus:r.status});return r.json()}
+async function postJson(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw Object.assign(new Error("HTTP "+r.status),{httpStatus:r.status});return r.json()}
+async function livePriceGbp(asset){const A=String(asset||"").toUpperCase();const id=PRICE_IDS[A];if(!id)return null;try{const r=await fetch("https://api.coingecko.com/api/v3/simple/price?ids="+id+"&vs_currencies=gbp");if(r.ok){const d=await r.json();if(d&&d[id]&&d[id].gbp)return d[id].gbp}}catch(e){}const PAIR={BTC:"BTCGBP",ETH:"ETHGBP",BNB:"BNBBGBP",SOL:"SOLGBP",LTC:"LTCGBP",TRX:"TRXGBP",USDT:"USDTGBP",USDC:"USDCGBP"};if(PAIR[A]){try{const r=await fetch("https://api.binance.com/api/v3/ticker/price?symbol="+PAIR[A]);if(r.ok){const d=await r.json();if(d&&d.price)return parseFloat(d.price)}}catch(e){}}return null}
+function b58ToHex(addr){const ALPH="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";const map={};[...ALPH].forEach((c,i)=>{map[c]=i});let zeros=0;while(zeros<addr.length&&addr[zeros]==="1")zeros++;const bytes=[];for(const ch of addr){if(map[ch]===undefined)throw new Error("bad base58 address");let carry=map[ch];for(let i=bytes.length-1;i>=0;i--){carry+=bytes[i]*58;bytes[i]=carry%256;carry=Math.floor(carry/256)}while(carry>0){bytes.unshift(carry%256);carry=Math.floor(carry/256)}}const full=new Array(zeros).fill(0).concat(bytes);const payload=full.slice(0,full.length-4);return payload.map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function verifyEvm(w,hash,expected){
+ const meta=CHAIN_META[w.chainId];if(!meta)return{state:"unsupported",detail:"unknown chain"};
+ const url=meta.rpc;const receipt=await rpcPost(url,"eth_getTransactionReceipt",[hash]);
+ if(!receipt)return{state:"notfound",detail:"transaction not mined yet"};
+ if(receipt.status==="0x0")return{state:"failed",detail:"transaction reverted on-chain"};
+ const tx=await rpcPost(url,"eth_getTransactionByHash",[hash]);
+ const curHex=await rpcPost(url,"eth_blockNumber",[]);
+ const conf=parseInt(curHex,16)-parseInt(receipt.blockNumber,16)+1;const req=CONF_REQ[w.chainId]||12;
+ const asset=String(w.asset||"").toUpperCase();const addr=String(w.address||"").toLowerCase();
+ const sufficient=conf>=req;
+ if(asset==="ETH"||asset==="BNB"){
+  if(!tx||!tx.to||String(tx.to).toLowerCase()!==addr)return{state:"mismatch",detail:"transaction was not sent to the charity wallet address",confirmations:conf,required:req};
+  const rec=BigInt(tx.value||"0x0");
+  if(!amtSufficient(rec,toUnits(expected,18)))return{state:"underpaid",detail:"amount received is less than the donation amount",confirmations:conf,required:req,received:Number(rec)/1e18};
+  return{state:sufficient?"verified":"confirming",detail:sufficient?"":"waiting for confirmations",confirmations:conf,required:req,received:Number(rec)/1e18};
+ }
+ const contract=TOKEN_CONTRACTS[w.chainId+":"+asset];
+ if(!contract)return{state:"unsupported",detail:"token auto-check not available for this asset and network",confirmations:conf,required:req};
+ let rec=null;
+ for(const log of(receipt.logs||[])){if(String(log.address||"").toLowerCase()!==contract.toLowerCase())continue;const t2=log.topics&&log.topics[2];if(!t2)continue;if(String(t2).slice(-40).toLowerCase()!==addr.slice(2))continue;rec=BigInt(log.data||"0x0");break}
+ if(rec===null)return{state:"mismatch",detail:"no transfer to the charity wallet was found in this transaction - check the network and address",confirmations:conf,required:req};
+ if(!amtSufficient(rec,toUnits(expected,6)))return{state:"underpaid",detail:"amount received is less than the donation amount",confirmations:conf,required:req,received:Number(rec)/1e6};
+ return{state:sufficient?"verified":"confirming",detail:sufficient?"":"waiting for confirmations",confirmations:conf,required:req,received:Number(rec)/1e6};
+}
+async function verifyUtxo(w,hash,expected){
+ const a=String(w.asset||"").toUpperCase();const base=a==="BTC"?"https://blockstream.info/api":"https://litecoinspace.org/api";
+ let tx;try{tx=await getJson(base+"/tx/"+hash)}catch(e){if(e.httpStatus===404)return{state:"notfound",detail:"transaction not found"};throw e}
+ let sum=0;for(const v of(tx.vout||[])){if(v.scriptpubkey_address===w.address)sum+=Number(v.value||0)}
+ if(!sum)return{state:"mismatch",detail:"no coins were sent to the charity address in this transaction",received:0};
+ const expSats=Math.round(expected*1e8);
+ if(sum*100<expSats*99)return{state:"underpaid",detail:"amount received is less than the donation amount",received:sum/1e8};
+ if(!tx.status||!tx.status.confirmed)return{state:"confirming",detail:"seen on the network, waiting for confirmations",confirmations:0,received:sum/1e8};
+ const tip=await getJson(base+"/blocks/tip/height");
+ const conf=Number(tip)-Number(tx.status.block_height)+1;const req=a==="BTC"?3:6;
+ return{state:conf>=req?"verified":"confirming",detail:conf>=req?"":"waiting for confirmations",confirmations:conf,required:req,received:sum/1e8};
+}
+async function verifyTron(w,hash,expected){
+ const h=String(hash).replace(/^0x/i,"");
+ let tx;try{tx=await postJson("https://api.trongrid.io/wallets/gettransactionbyid",{value:h})}catch(e){if(e.httpStatus===404)return{state:"notfound",detail:"transaction not found on Tron"};throw e}
+ if(!tx||!tx.txID)return{state:"notfound",detail:"transaction not found on Tron"};
+ const ret=tx.ret&&tx.ret[0]&&tx.ret[0].contractRet;if(ret&&ret!=="SUCCESS")return{state:"failed",detail:"transaction failed on Tron ("+ret+")"};
+ const c=tx.raw_data&&tx.raw_data.contract&&tx.raw_data.contract[0];if(!c)return{state:"mismatch",detail:"could not read the transfer details"};
+ const val=(c.parameter&&c.parameter.value)||{};const charityHex=b58ToHex(w.address).toLowerCase();
+ let received=null;
+ if(c.type==="TransferContract"){
+  if(String(val.to_address||"").toLowerCase()!==charityHex)return{state:"mismatch",detail:"TRX was not sent to the charity wallet address"};
+  received=Number(val.amount||0)/1e6;
+ }else if(c.type==="TriggerSmartContract"){
+  const usdtHex=b58ToHex("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+  if(String(val.contract_address||"").toLowerCase()!==usdtHex)return{state:"mismatch",detail:"this is not the USDT contract on Tron"};
+  const data=String(val.data||"").toLowerCase();
+  if(data.indexOf("a9059cbb")!==0)return{state:"mismatch",detail:"this contract call is not a token transfer"};
+  if(data.slice(10,74).slice(-40)!==charityHex.slice(-40))return{state:"mismatch",detail:"USDT was not sent to the charity wallet address"};
+  received=Number(BigInt("0x"+(data.slice(74,138)||"0")))/1e6;
+ }else return{state:"mismatch",detail:"this transaction is not a transfer"};
+ if(!amtSufficient(toUnits(received,6),toUnits(expected,6)))return{state:"underpaid",detail:"amount received is less than the donation amount",received:received};
+ let conf=null;
+ try{const info=await postJson("https://api.trongrid.io/wallets/gettransactioninfobyid",{value:h});const now=await postJson("https://api.trongrid.io/wallet/getnowblock",{});const nowNum=now&&now.block_header&&now.block_header.raw_data&&now.block_header.raw_data.number;if(info&&info.blockNumber&&nowNum)conf=Number(nowNum)-Number(info.blockNumber)+1}catch(e){}
+ if(conf===null)return{state:"confirming",detail:"transfer found on Tron, confirmation count unavailable yet",received:received};
+ const req=20;
+ return{state:conf>=req?"verified":"confirming",detail:conf>=req?"":"waiting for confirmations",confirmations:conf,required:req,received:received};
+}
+async function verifySolana(w,hash,expected){
+ const url="https://api.mainnet-beta.solana.com";
+ const res=await rpcPost(url,"getTransaction",[hash,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]);
+ if(!res)return{state:"notfound",detail:"transaction not found on Solana"};
+ if(res.meta&&res.meta.err)return{state:"failed",detail:"transaction failed on Solana"};
+ const asset=String(w.asset||"").toUpperCase();let received=null;
+ if(asset==="SOL"){
+  const keys=((res.transaction||{}).message||{}).accountKeys||[];
+  const idx=keys.findIndex(k=>((k&&k.pubkey)||k)===w.address);
+  if(idx<0)return{state:"mismatch",detail:"charity wallet not involved in this transaction"};
+  const delta=Number((res.meta.postBalances||[])[idx]||0)-Number((res.meta.preBalances||[])[idx]||0);
+  if(delta<=0)return{state:"mismatch",detail:"no SOL was received by the charity wallet",received:0};
+  received=delta/1e9;
+ }else{
+  const mint=SOL_MINTS[asset];if(!mint)return{state:"unsupported",detail:"token auto-check not available for this asset"};
+  const post=(res.meta&&res.meta.postTokenBalances)||[];const pre=(res.meta&&res.meta.preTokenBalances)||[];
+  const p=post.find(t=>t.owner===w.address&&t.mint===mint);
+  if(!p)return{state:"mismatch",detail:"no "+asset+" was received by the charity wallet"};
+  const q=pre.find(t=>t.accountIndex===p.accountIndex);
+  const du=x=>(x&&x.uiTokenAmount)?Number(x.uiTokenAmount.uiAmount||0):0;
+  const delta=du(p)-du(q);
+  if(delta<=0)return{state:"mismatch",detail:"no "+asset+" was received by the charity wallet",received:0};
+  received=delta;
+ }
+ if(!amtSufficient(toUnits(received,6),toUnits(expected,6)))return{state:"underpaid",detail:"amount received is less than the donation amount",received:received};
+ try{const st=await rpcPost(url,"getSignatureStatuses",[[hash],{searchTransactionHistory:true}]);const v=st&&st.value&&st.value[0];if(v){if(v.confirmationStatus==="finalized")return{state:"verified",detail:"",received:received};return{state:"confirming",detail:"waiting for finality on Solana ("+(v.confirmationStatus||"processing")+")",confirmations:(v.confirmations===null||v.confirmations===undefined)?null:v.confirmations,received:received}}}catch(e){}
+ return{state:"confirming",detail:"transfer found, waiting to confirm finality",received:received};
+}
+async function verifyOnChain(w,hash,expected){
+ try{
+  if(w.chainId)return await verifyEvm(w,hash,expected);
+  const a=String(w.asset||"").toUpperCase();const net=String(w.network||"").toLowerCase();
+  if(net.indexOf("tron")>=0||a==="TRX")return await verifyTron(w,hash,expected);
+  if(net.indexOf("solana")>=0||a==="SOL")return await verifySolana(w,hash,expected);
+  if(a==="BTC"||a==="LTC")return await verifyUtxo(w,hash,expected);
+  return{state:"unsupported",detail:"auto-check not available for this wallet"};
+ }catch(e){return{state:"unavailable",detail:(e&&e.message)||"network check failed"}}
+}
+async function verifyWithRetry(w,hash,expected,attempts,delayMs){
+ let last={state:"notfound",detail:"transaction not found yet"};
+ const n=attempts||1;
+ for(let i=0;i<n;i++){
+  last=await verifyOnChain(w,hash,expected);
+  if(["verified","failed","mismatch","underpaid","unsupported"].indexOf(last.state)>=0)break;
+  if(i<n-1)await new Promise(r=>setTimeout(r,delayMs||3000));
+ }
+ return last;
+}
+function verifiedStatusText(w,hash,res){
+ const coin=w.asset+" on "+w.network;res=res||{};
+ if(res.state==="verified")return"VERIFIED ON-CHAIN - "+coin+" tx "+hash+(res.confirmations?" ("+res.confirmations+" confirmations)":"");
+ if(res.state==="confirming")return"PENDING VERIFICATION - detected on-chain, waiting confirmations"+(res.confirmations?" ("+res.confirmations+")":"")+" tx "+hash;
+ if(res.state==="underpaid")return"PENDING REVIEW - amount received is less than the donation amount (received approx "+res.received+" "+w.asset+") tx "+hash;
+ if(res.state==="failed")return"PENDING VERIFICATION - transaction failed on-chain tx "+hash;
+ if(res.state==="mismatch")return"PENDING VERIFICATION - could not verify ("+(res.detail||"mismatch")+") tx "+hash;
+ if(res.state==="notfound")return"PENDING VERIFICATION - transaction not found yet tx "+hash;
+ if(res.state==="unsupported")return"PENDING VERIFICATION - manual wallet payment tx "+hash+" (auto-check unavailable for this network)";
+ return"PENDING VERIFICATION - manual wallet payment tx "+hash+" (auto-check temporarily unavailable)";
+}
+
 function DonatePage(q={}){DON.fund=q.fund||"Where most needed";if(q.campaign)DON.fund=q.campaign;
 return `${pageHero("Donate","Donate to ChildFirst Global","Thank you for considering support. Donations are sent in crypto directly to the charity's published wallets - connect your wallet or send manually below, then record your details with the donate button.")}
 <section><div class="wrap"><div class="grid" style="grid-template-columns:1.15fr .85fr;gap:36px" id="donateGrid">
@@ -393,7 +530,7 @@ if(section==="dashboard"){inner=`<h2>Dashboard overview</h2><p class="muted">Onl
 <div class="grid g2" style="margin-top:24px"><div class="card"><div class="card-body"><h3>Recent submissions</h3>${[...D.slice(-3).map(d=>`Donation · ${d.ref} · ${money(d.amount,d.currency)} · ${d.status}`),...V.slice(-2).map(v=>`Volunteer · ${v.name} · ${v.area}`)].join("<br>")||'<p class="muted">No submissions yet. Submit the public forms to see them here instantly.</p>'}</div></div>
 <div class="card"><div class="card-body"><h3>Launch checklist</h3><ul class="check"><li>Complete charity registration (England &amp; Wales)</li><li>Publish charity wallet addresses &amp; test WalletConnect sending</li><li>Legal review of all policy templates</li><li>Confirm pilot partners &amp; safeguarding audits</li><li>Publish first real impact data</li></ul></div></div></div>`}
 else if(section==="donations"){inner=`<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px"><h2>Donations</h2><button class="btn btn-teal btn-sm" id="exportDon">Export CSV</button></div><p class="muted">Test-mode records from the donation form. Live records will carry provider transaction IDs, webhook verification status and receipt status.</p>
-<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Date</th><th>Donor</th><th>Amount</th><th>Frequency</th><th>Designation</th><th>Status</th><th></th></tr></thead><tbody>${D.length?D.map((d,i)=>`<tr><td>${d.ref}</td><td>${d.date}</td><td>${d.anonymous?"Anonymous":d.first+" "+d.last}<br><small>${d.email}</small></td><td>${money(d.amount,d.currency)}</td><td>${d.freq}</td><td>${d.fund}</td><td>${d.status}</td><td><button class="btn btn-outline btn-sm" data-del="cf_donations:${i}">Delete</button></td></tr>`).join(""):'<tr><td colspan="8">No donations recorded yet.</td></tr>'}</tbody></table></div>`}
+<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Date</th><th>Donor</th><th>Amount</th><th>Frequency</th><th>Designation</th><th>Status</th><th></th></tr></thead><tbody>${D.length?D.map((d,i)=>`<tr><td>${d.ref}</td><td>${d.date}</td><td>${d.anonymous?"Anonymous":d.first+" "+d.last}<br><small>${d.email}</small></td><td>${money(d.amount,d.currency)}</td><td>${d.freq}</td><td>${d.fund}</td><td>${d.status}</td><td>${d.txHash&&String(d.txHash).length>=64?'<button class="btn btn-outline btn-sm" data-reverify="'+i+'">Re-verify</button> ':''}<button class="btn btn-outline btn-sm" data-del="cf_donations:${i}">Delete</button></td></tr>`).join(""):'<tr><td colspan="8">No donations recorded yet.</td></tr>'}</tbody></table></div>`}
 else if(section==="campaigns"){inner=`<h2>Campaigns</h2><p class="muted">Create campaigns from the Create Content tab. Targets and progress must reflect verified records once live.</p><div class="table-wrap"><table><thead><tr><th>Title</th><th>Programme</th><th>Target</th><th>Raised (verified)</th><th>Status</th><th>Deadline</th></tr></thead><tbody>${allCampaigns().map(c=>`<tr><td><a href="#/campaign/${c.id}">${c.title}</a></td><td>${c.prog}</td><td>${money(c.target)}</td><td>${money(c.raised||0)}</td><td>${c.status}</td><td>${c.deadline||"-"}</td></tr>`).join("")}</tbody></table></div>`}
 else if(section==="projects"){inner=`<h2>Projects</h2><div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Country</th><th>Target</th><th>Status</th></tr></thead><tbody>${allProjects().map(p=>`<tr><td><a href="#/project/${p.id}">${p.title}</a></td><td>${p.cat}</td><td>${p.country}</td><td>${money(p.target)}</td><td>${p.status}</td></tr>`).join("")}</tbody></table></div>`}
 else if(section==="volunteers"){inner=`<h2>Volunteer applications</h2><button class="btn btn-teal btn-sm" id="exportVol" style="margin-bottom:14px">Export CSV</button><div class="table-wrap"><table><thead><tr><th>Name</th><th>Contact</th><th>Area</th><th>Availability</th><th>Motivation</th><th>Status</th><th></th></tr></thead><tbody>${V.length?V.map((v,i)=>`<tr><td>${v.name}</td><td>${v.email}<br>${v.country||""}</td><td>${v.area}</td><td>${v.avail||"-"}</td><td>${v.motivation}</td><td><span class="tag gold">New</span></td><td><button class="btn btn-outline btn-sm" data-del="cf_volunteers:${i}">Delete</button></td></tr>`).join(""):'<tr><td colspan="7">No applications yet.</td></tr>'}</tbody></table></div>`}
@@ -572,9 +709,6 @@ async function wcConnect(){wcStatus("Connecting wallet…");
   const chain=await DON.wcProvider.request({method:"eth_chainId"}).catch(()=>" ?");
   showConnectedUI(chain);
  }catch(e){wcStatus("Wallet connection failed or was cancelled: "+(e&&e.message?e.message:e)+". You can still send manually below.");showManual(true);}}
-const CHAIN_META={1:{name:"Ethereum",symbol:"ETH",rpc:"https://cloudflare-eth.com",explorer:"https://etherscan.io"},137:{name:"Polygon",symbol:"POL",rpc:"https://polygon-rpc.com",explorer:"https://polygonscan.com"},8453:{name:"Base",symbol:"ETH",rpc:"https://mainnet.base.org",explorer:"https://basescan.org"},42161:{name:"Arbitrum",symbol:"ETH",rpc:"https://arb1.arbitrum.io/rpc",explorer:"https://arbiscan.io"},56:{name:"BNB Smart Chain",symbol:"BNB",rpc:"https://bsc-dataseed.binance.org",explorer:"https://bscscan.com"}};
-const TOKEN_CONTRACTS={"1:USDC":"0xA0b86991c6218b36c1d19D1e9e9Eb0CE1c9e0a0C","1:USDT":"0xdAC17F958D2ee523a2206206994597C13D831ec7","8453:USDC":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","56:USDT":"0x55d398326f99059fF775485246999027B3197955"};
-function toUnits(amount,decimals){const s=Number(amount).toFixed(decimals+2);const neg=s.startsWith("-");const clean=neg?s.slice(1):s;const parts=clean.split(".");const intp=parts[0]||"0";const frac=((parts[1]||"")+"0".repeat(decimals)).slice(0,decimals);const v=BigInt(intp+frac||"0");return neg?-v:v}
 async function wcSend(){const ws=DON.wallets||[];const sel=$("#wcWalletSel");const w=ws[sel?+sel.value:0];const txEl=$("#wcTx");
  if(!w)return toast("Add a charity wallet address in Admin → Crypto Wallets first.");
  if(!w.chainId)return toast("This wallet is manual-send only ("+w.asset+" · "+w.network+"). Use the manual section below.");
@@ -591,14 +725,50 @@ async function wcSend(){const ws=DON.wallets||[];const sel=$("#wcWalletSel");con
   if(txEl)txEl.textContent="Confirm the transaction in your wallet…";
   const hash=await DON.wcProvider.request({method:"eth_sendTransaction",params:[tx]});
   const ref="CF-CRYPTO-"+Math.random().toString(36).slice(2,8).toUpperCase();
-  store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:(document.querySelector("#dFirst")||{}).value||"",last:"",email:(document.querySelector("#dEmail")||{}).value||"",country:"",message:"WalletConnect "+asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_walletconnect",coin:asset,txHash:hash,fund:(document.querySelector("#dFund")||{}).value||DON.fund,anonymous:false,status:"PENDING VERIFICATION - wallet tx "+hash});
-  if(txEl)txEl.textContent="Transaction sent: "+hash+" - recorded as pending until the charity verifies it on-chain. Thank you!";
-  toast("Crypto sent ✓ Transaction recorded as pending verification.");
+  store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:(document.querySelector("#dFirst")||{}).value||"",last:"",email:(document.querySelector("#dEmail")||{}).value||"",country:"",message:"WalletConnect "+asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_walletconnect",coin:asset,network:w.network,chainId:w.chainId||null,charityAddress:w.address,txHash:hash,fund:(document.querySelector("#dFund")||{}).value||DON.fund,anonymous:false,status:"PENDING VERIFICATION - wallet tx "+hash});
+  if(txEl)txEl.textContent="Transaction sent: "+hash+" - checking on-chain confirmation...";
+  toast("Crypto sent \u2713 Checking on-chain confirmation...");
+  verifyWithRetry(w,hash,amt,6,2500).then(res=>{
+   if(["verified","confirming","failed","mismatch","underpaid"].indexOf(res.state)>=0){
+    const all=store.get("cf_donations");const rec=all.find(d=>d.ref===ref);
+    if(rec){rec.status=verifiedStatusText(w,hash,res);rec.verifiedAt=new Date().toISOString();if(res.received!==undefined)rec.receivedAmount=res.received;store.set("cf_donations",all);
+     if(txEl&&document.contains(txEl))txEl.textContent=res.state==="verified"?"Transaction verified on-chain \u2713 "+hash+" - thank you!":"Transaction sent: "+hash+" - "+rec.status;
+     if(res.state==="verified")toast("Verified on-chain \u2713 Thank you for your donation!");}
+   }
+  }).catch(()=>{});
  }catch(e){if(txEl)txEl.textContent="";toast("Send failed/cancelled: "+(e&&e.message?e.message:e))}}
-function recordManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel");const w=ws[sel?+sel.value:0];if(!w)return toast("Add a charity wallet address in Admin → Crypto Wallets first.");
+async function recordManual(){const ws=DON.wallets||[];const sel=$("#manualWalletSel");const w=ws[sel?+sel.value:0];if(!w)return toast("Add a charity wallet address in Admin -> Crypto Wallets first.");
  const hash=(($("#txHash")||{}).value||"").trim();const ref="CF-CRYPTO-"+Math.random().toString(36).slice(2,8).toUpperCase();
- store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:($("#dFirst")||{}).value||"",last:"",email:($("#dEmail")||{}).value||"",country:"",message:"Manual "+w.asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_manual",coin:w.asset,txHash:hash||"(not provided)",fund:($("#dFund")||{}).value||DON.fund,anonymous:false,status:"PENDING VERIFICATION - manual wallet payment"+(hash?" tx "+hash:"")});
- toast("Thank you - recorded as pending verification. We will confirm on-chain.");}
+ let status="PENDING VERIFICATION - manual wallet payment"+(hash?" tx "+hash:"");
+ let finalToast="Thank you - recorded as pending verification. We will confirm on-chain.";
+ let verifyState="",verifyReceived=undefined;
+ const btn=$("#manualSentBtn");
+ if(hash){
+  if(!hashLooksValid(w,hash)){finalToast="That does not look like a valid transaction hash for "+w.asset+" on "+w.network+" - recorded as pending, we will check manually."}
+  else{
+   const dup=(store.get("cf_donations")||[]).some(d=>d.txHash&&String(d.txHash).toLowerCase()===hash.toLowerCase());
+   const expAmt=estimateFor(w);
+   if(dup){status="PENDING REVIEW - duplicate transaction hash already recorded tx "+hash;finalToast="This transaction hash is already recorded - flagged for review so it is not counted twice."}
+   else if(!expAmt){finalToast="Recorded as pending - live rate unavailable right now, we will verify it manually."}
+   else{
+    if(btn){btn.disabled=true;btn.textContent="Verifying on-chain..."}
+    try{
+     const res=await verifyWithRetry(w,hash,expAmt,5,2000);
+     verifyState=res.state;verifyReceived=res.received;
+     status=verifiedStatusText(w,hash,res);
+     if(res.state==="verified")finalToast="Verified on-chain \u2713 Thank you - your donation is confirmed.";
+     else if(res.state==="confirming")finalToast="Found on-chain - waiting for confirmations, then it will show verified. Thank you!";
+     else if(res.state==="underpaid")finalToast="We found this transaction but the amount received is less than your donation amount - recorded for review. Thank you!";
+     else if(res.state==="mismatch"||res.state==="failed")finalToast="We could not verify this transaction ("+(res.detail||"see record")+") - recorded as pending. Please check the network and address; if correct we will confirm manually.";
+     else if(res.state==="notfound")finalToast="Recorded as pending - transaction not found yet. If you just sent it, it may take a few minutes to appear on-chain.";
+     else finalToast="Recorded as pending - auto-check was unavailable, we will verify it manually.";
+    }catch(e){finalToast="Recorded as pending - auto-check hit a network problem, we will verify it manually."}
+    finally{if(btn){btn.disabled=false;btn.textContent="I have sent this payment"}}
+   }
+  }
+ }
+ store.add("cf_donations",{ref,date:new Date().toLocaleDateString("en-GB"),first:(document.querySelector("#dFirst")||{}).value||"",last:"",email:(document.querySelector("#dEmail")||{}).value||"",country:"",message:"Manual "+w.asset+" on "+w.network,amount:DON.amt,currency:DON.cur,freq:"Once",method:"crypto_manual",coin:w.asset,network:w.network,chainId:w.chainId||null,charityAddress:w.address,txHash:hash||"(not provided)",fund:(document.querySelector("#dFund")||{}).value||DON.fund,anonymous:false,status:status,verifiedState:verifyState||undefined,receivedAmount:verifyReceived});
+ toast(finalToast);}
 async function wcDisconnect(){try{if(DON.wcProvider&&typeof DON.wcProvider.disconnect==="function")await DON.wcProvider.disconnect()}catch(e){}DON.wcProvider=null;DON.wcKind="";DON.wcAddress="";DON.wcChain="";try{localStorage.removeItem("cf_wc_kind");localStorage.removeItem("cf_wc_address")}catch(e){}const sb=$("#wcSendBox");if(sb)sb.style.display="none";const cb=$("#wcConnectBtn");if(cb)cb.style.display="block";const db=$("#wcDisconnectBtn");if(db)db.style.display="none";const tx=$("#wcTx");if(tx)tx.textContent="";wcStatus("Wallet disconnected. Connect again to send from your wallet, or use manual send below.")}
 $("#wcConnectBtn")?.addEventListener("click",wcConnect);
 $("#wcDisconnectBtn")?.addEventListener("click",wcDisconnect);
@@ -654,6 +824,7 @@ $("#searchResults").addEventListener("click",e=>{if(e.target.closest("a"))closeS
 document.addEventListener("click",e=>{
 const faqBtn=e.target.closest(".faq button");if(faqBtn){const f=faqBtn.parentElement;f.classList.toggle("open");faqBtn.setAttribute("aria-expanded",f.classList.contains("open"));return}
 const wt=e.target.closest("[data-wallet-toggle]");if(wt){const a=store.get("cf_wallets");const i=+wt.dataset.walletToggle;if(a[i]){a[i].enabled=a[i].enabled===false?true:false;store.set("cf_wallets",a);toast(a[i].enabled?"Wallet enabled for donors.":"Wallet disabled for donors.");render()}return}
+const rv=e.target.closest("[data-reverify]");if(rv){(async()=>{const a=store.get("cf_donations");const d=a[+rv.dataset.reverify];if(!d)return;const w={asset:d.coin||"",network:d.network||"",chainId:d.chainId||null,address:d.charityAddress||""};if(!w.asset||!w.address){toast("This older record has no wallet snapshot - verify tx "+d.txHash+" manually on the network explorer.");return}toast("Re-checking on-chain...");const price=await livePriceGbp(w.asset);if(!price){toast("Could not get a live rate right now - try again in a moment.");return}const exp=(+d.amount||0)/price;const res=await verifyWithRetry(w,d.txHash,exp,4,2500);d.status=verifiedStatusText(w,d.txHash,res);d.verifiedAt=new Date().toISOString();if(res.received!==undefined)d.receivedAmount=res.received;store.set("cf_donations",a);toast(res.state==="verified"?"Verified on-chain \u2713":"Re-check complete - "+d.status);render()})();return}
 if(e.target.id==="exportWallets"){const blob=new Blob([JSON.stringify({wallets:store.get("cf_wallets")},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crypto-wallets.json";a.click();toast("Exported. Replace config/crypto-wallets.json in the repo with this file, commit and deploy to publish.");return}
 if(e.target.id==="saveWcPid"){const v=(document.querySelector("#wcPidInput")||{}).value.trim();if(v)localStorage.setItem("cf_wc_project_id",v);else localStorage.removeItem("cf_wc_project_id");toast("Project ID saved on this device. For all visitors set WALLET_CONNECT_PROJECT_ID in Vercel env vars.");return}
 const del=e.target.closest("[data-del]");if(del){const [k,i]=del.dataset.del.split(":");const a=store.get(k);a.splice(+i,1);store.set(k,a);toast("Record deleted.");render();return}
